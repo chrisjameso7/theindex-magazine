@@ -16,6 +16,7 @@ export const IndexPage: GlobalConfig = {
   slug: "index-page",
   label: "The Index page",
   admin: {
+    hidden: true, // retired with the hand-made Index 50
     group: "The Index",
     description: "The text at the top of /the-index. Entries themselves live in Index Entries.",
   },

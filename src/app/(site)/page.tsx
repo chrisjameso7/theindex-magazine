@@ -1,13 +1,6 @@
 import Link from "next/link";
 import { getSection, storyList, type PublicStory } from "@/lib/publication";
-import {
-  formatDate,
-  getDiscoveries,
-  getLatestIndex,
-  indexCategories,
-  isoWeek,
-  movementLabel,
-} from "@/lib/the-index";
+import { formatDate, getDiscoveries } from "@/lib/the-index";
 import StoryCard, { StoryDate, TakeRow, storyMeta } from "@/components/StoryCard";
 import StoryImage from "@/components/StoryImage";
 import Verdict from "@/components/Verdict";
@@ -24,14 +17,13 @@ async function bySection(slug: string, limit: number) {
 }
 
 export default async function Home() {
-  const [latest, featured, discover, personal, takes, index, called] =
+  const [latest, featured, discover, personal, takes, called] =
     await Promise.all([
       storyList({ limit: 12 }),
       storyList({ featured: true, limit: 1 }),
       bySection("discover", 2),
       bySection("personal", 2),
       storyList({ reviewsOnly: true, limit: 5 }),
-      getLatestIndex(5),
       getDiscoveries(2),
     ]);
   const lead = featured.docs[0] || latest.docs[0];
@@ -185,40 +177,29 @@ export default async function Home() {
         <section className="index-teaser" aria-labelledby="index-title">
           <div className="index-teaser-copy">
             <span className="kicker kicker--ink">
-              The Index{index.week ? ` · Week ${isoWeek(index.week)}` : ""}
+              The Index · Opening in December
             </span>
             <h2 id="index-title">
-              Who’s rising <i>right now.</i>
+              Call who’s next. <i>Get the credit.</i>
             </h2>
             <p>
-              Fifty names, ranked by who’s rising fastest. The numbers make
-              the shortlist and our editors set the order.
+              Pick the artists you think are about to blow up. We track their
+              real growth, and whoever calls it first tops the board.
             </p>
             <Link className="pill pill--ink" href="/the-index">
-              See all 50
+              How it works
             </Link>
           </div>
-          {index.entries.length ? (
-            <ol className="rank-list">
-              {index.entries.slice(0, 5).map((e) => {
-                const move = movementLabel(e);
-                return (
-                  <li key={e.id}>
-                    <span className="rank">{String(e.rank).padStart(2, "0")}</span>
-                    <span className="rank-name">
-                      <b>{e.name}</b>
-                      <small>{indexCategories[e.category]}</small>
-                    </span>
-                    <span className={`move ${e.movement === "new" ? "move--new" : ""}`} aria-label={move.label}>
-                      {move.text}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <p className="empty-note">The first list isn’t out yet.</p>
-          )}
+          <ol className="rank-list">
+              {["Pick five artists", "We track their growth", "Early calls score double"].map((step, i) => (
+                <li key={step}>
+                  <span className="rank">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="rank-name">
+                    <b>{step}</b>
+                  </span>
+                </li>
+              ))}
+          </ol>
         </section>
 
         <NewsletterSignup />

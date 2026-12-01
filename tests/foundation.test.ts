@@ -379,3 +379,19 @@ test("Call It YouTube accepts @handles as well as channel IDs", async () => {
   assert.equal(src.isHandle("@adela"), true);
   assert.equal(src.isChannelId("@adela"), false);
 });
+
+test("Call It finds a musician's Wikipedia article and skips the wrong ones", async () => {
+  const src = await import("../src/call-it/sources");
+  const pages: Record<string, unknown> = {
+    "Juno": { type: "disambiguation", title: "Juno", description: "Topics referred to by the same term" },
+    "Juno_(singer)": { type: "standard", title: "Juno (singer)", description: "Nigerian singer" },
+    "Mavo": { type: "standard", title: "Mavo", description: "Town in Italy" },
+  };
+  const fake = (async (input: string | URL) => {
+    const title = decodeURIComponent(String(input).split("/summary/")[1].split("?")[0]);
+    return pages[title] ? new Response(JSON.stringify(pages[title])) : new Response("{}", { status: 404 });
+  }) as typeof fetch;
+  assert.equal(await src.findWikipediaTitle("Juno", fake), "Juno_(singer)");
+  assert.equal(await src.findWikipediaTitle("Mavo", fake), null);
+  assert.equal(await src.findWikipediaTitle("Nobody Here", fake), null);
+});

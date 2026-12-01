@@ -439,7 +439,7 @@ export interface Artist {
   scene: 'pop' | 'afrobeats';
   status: 'active' | 'suggested' | 'retired';
   /**
-   * The channel ID, starting UC… (not the @handle).
+   * The channel @handle (e.g. @adela) or its ID starting UC….
    */
   youtubeChannelId?: string | null;
   /**

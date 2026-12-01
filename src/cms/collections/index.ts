@@ -461,6 +461,7 @@ export const IndexEntries: CollectionConfig = {
   slug: "index-entries",
   labels: { singular: "Index entry", plural: "The Index 50" },
   admin: {
+    hidden: true, // retired: the Index is now the Call It board
     useAsTitle: "name",
     group: "The Index",
     defaultColumns: ["week", "rank", "name", "category", "movement", "isPublished"],

@@ -148,3 +148,27 @@ export async function readAll(
   });
   return new Map(artists.map((a, i) => [a.id, readings[i]]));
 }
+
+const MUSIC = /\b(singer|rapper|musician|songwriter|band|group|duo|producer|dj|vocalist|recording artist|girl group|boy group)\b/i;
+
+/**
+ * Find an artist's English Wikipedia article. Tries the bare name, then the
+ * usual disambiguated forms, and accepts only an article (not a
+ * disambiguation page) whose short description says it is about a musician.
+ */
+export async function findWikipediaTitle(name: string, f: Fetch = fetch) {
+  const base = name.trim();
+  const tries = [base, `${base} (singer)`, `${base} (rapper)`, `${base} (musician)`, `${base} (band)`, `${base} (group)`];
+  for (const title of tries) {
+    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}?redirect=true`;
+    try {
+      const res = await f(url, { headers: { "User-Agent": USER_AGENT } });
+      if (!res.ok) continue;
+      const page = (await res.json()) as { type?: string; title?: string; description?: string };
+      if (page.type === "standard" && MUSIC.test(page.description ?? "")) return (page.title ?? title).replace(/ /g, "_");
+    } catch {
+      // try the next form
+    }
+  }
+  return null;
+}

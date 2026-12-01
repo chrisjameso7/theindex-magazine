@@ -1,73 +1,108 @@
 import Link from "next/link";
-import { populated, type Article } from "@/lib/publication";
-import {
-  formatDate,
-  getIndexPage,
-  getLatestIndex,
-  indexCategories,
-  isoWeek,
-  movementLabel,
-} from "@/lib/the-index";
+import NewsletterSignup from "@/components/NewsletterSignup";
+import { getCMS } from "@/lib/cms";
+
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "The Index 50",
+  title: "The Index: call who’s next",
   description:
-    "Fifty people on the way up, picked before everyone else catches on.",
+    "Pick the artists you think are about to blow up. We track their real growth, and whoever calls it first tops the board.",
   alternates: { canonical: "/the-index" },
 };
+
+async function trackedArtists() {
+  try {
+    const cms = await getCMS();
+    const res = await cms.find({
+      collection: "artists",
+      user: null,
+      overrideAccess: false,
+      depth: 0,
+      limit: 300,
+      sort: "name",
+      select: { name: true, scene: true },
+    });
+    return res.docs;
+  } catch {
+    return [];
+  }
+}
+
+const steps = [
+  {
+    title: "Pick five",
+    body: "Each week, choose five artists from the board you think are about to blow up. Picks lock on Thursday.",
+  },
+  {
+    title: "We track the numbers",
+    body: "Every day we record each artist’s YouTube views, Wikipedia searches and Last.fm listeners. A small artist doubling counts the same as a big one doubling.",
+  },
+  {
+    title: "Early calls score more",
+    body: "Your picks score on how fast they grew that week. Pick someone while they’re small and their points count up to double.",
+  },
+];
+
 export default async function TheIndexPage() {
-  const [{ week, entries }, page] = await Promise.all([getLatestIndex(50), getIndexPage()]);
+  const artists = await trackedArtists();
+  const scenes = [
+    { key: "pop", label: "Pop" },
+    { key: "afrobeats", label: "Afrobeats" },
+  ];
   return (
     <main id="main-content" className="wrap">
       <header className="page-head">
         <div>
-          <span className="kicker kicker--ink">
-            {week ? `Week ${isoWeek(week)} · Published ${formatDate(week)}` : "Coming soon"}
-          </span>
+          <span className="kicker kicker--ink">Opening in December</span>
           <h1>
-            The Index <i className="signal-text">50</i>
+            The <i className="signal-text">Index</i>
           </h1>
-          <p>{page.intro}</p>
+          <p>
+            Call who’s next before everyone else does. Pick the artists you think are about to blow up, we track
+            their real growth, and whoever called it first tops the board.
+          </p>
         </div>
       </header>
-      <details className="index-rules">
-        <summary>How we make the list</summary>
-        <ul>
-          {page.rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-      </details>
-      {page.weekNote && entries.length > 0 && <p className="index-note">{page.weekNote}</p>}
-      {entries.length ? (
-        <ol className="index-list">
-          {entries.map((e) => {
-            const move = movementLabel(e);
-            const story = populated<Article>(e.story);
+
+      <ol className="call-steps">
+        {steps.map((s, i) => (
+          <li key={s.title}>
+            <span className="rank">{String(i + 1).padStart(2, "0")}</span>
+            <span>
+              <b>{s.title}</b>
+              <span>{s.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <NewsletterSignup />
+
+      {artists.length > 0 && (
+        <section className="call-board" aria-labelledby="board-title">
+          <h2 id="board-title">
+            Already tracking <i>{artists.length} artists.</i>
+          </h2>
+          <p>We’re building up their numbers now, so the board has real history on day one.</p>
+          {scenes.map((scene) => {
+            const names = artists.filter((a) => a.scene === scene.key);
+            if (!names.length) return null;
             return (
-              <li key={e.id}>
-                <span className="rank">{String(e.rank).padStart(2, "0")}</span>
-                <span className="index-entry">
-                  <small>{indexCategories[e.category]}</small>
-                  <b>{story?.slug ? <Link href={`/news/${story.slug}`}>{e.name}</Link> : e.name}</b>
-                  <span>{e.why}</span>
-                </span>
-                <span className={`move ${e.movement === "new" ? "move--new" : ""}`} aria-label={move.label}>
-                  {move.text}
-                </span>
-              </li>
+              <div key={scene.key} className="call-scene">
+                <span className="kicker kicker--ink">{scene.label}</span>
+                <p>{names.map((a) => a.name).join(" · ")}</p>
+              </div>
             );
           })}
-        </ol>
-      ) : (
-        <p className="empty-note">The first list isn’t out yet.</p>
+        </section>
       )}
+
       <section className="tip-banner" aria-labelledby="tip-title">
         <h2 id="tip-title">
           Someone missing? <i>Put us on.</i>
         </h2>
         <Link className="pill pill--signal" href="/put-us-on">
-          Send a tip
+          Suggest an artist
         </Link>
       </section>
     </main>

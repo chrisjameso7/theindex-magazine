@@ -9,7 +9,7 @@
  * YOUTUBE_API_KEY and LASTFM_API_KEY. A missing key just skips that source.
  */
 import pg from "pg";
-import { readAll, type TrackedArtist } from "../src/call-it/sources";
+import { findWikipediaTitle, readAll, type TrackedArtist } from "../src/call-it/sources";
 
 const url = process.env.CALL_IT_DATABASE_URL?.trim();
 if (!url) {
@@ -28,11 +28,24 @@ const takenOn = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), t
 
 await client.connect();
 try {
-  const { rows } = await client.query<TrackedArtist>(
-    `SELECT id, youtube_channel_id AS "youtubeChannelId", wikipedia_title AS "wikipediaTitle",
+  const { rows } = await client.query<TrackedArtist & { name: string }>(
+    `SELECT id, name, youtube_channel_id AS "youtubeChannelId", wikipedia_title AS "wikipediaTitle",
             lastfm_name AS "lastfmName"
        FROM lumiere_index.artists WHERE status = 'active' ORDER BY id`,
   );
+  // Fill in missing Wikipedia articles where one clearly exists.
+  let found = 0;
+  for (const a of rows.filter((r) => !r.wikipediaTitle)) {
+    const title = await findWikipediaTitle(a.name);
+    if (!title) continue;
+    await client.query(
+      `UPDATE lumiere_index.artists SET wikipedia_title = $1, updated_at = now() WHERE id = $2 AND wikipedia_title IS NULL`,
+      [title, a.id],
+    );
+    a.wikipediaTitle = title;
+    found++;
+  }
+  if (found) console.log(`Found Wikipedia articles for ${found} artists.`);
   console.log(`Tracking ${rows.length} active artists.`);
   const readings = await readAll(rows, {
     youtube: process.env.YOUTUBE_API_KEY?.trim(),
