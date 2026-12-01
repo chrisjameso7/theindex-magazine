@@ -49,7 +49,9 @@ export const Artists: CollectionConfig = {
     {
       name: "youtubeChannelId",
       type: "text",
-      admin: { description: "The channel ID, starting UC… (not the @handle)." },
+      admin: { description: "The channel @handle (e.g. @adela) or its ID starting UC…." },
+      validate: (v: unknown) =>
+        !v || /^UC[\w-]{22}$|^@[\w.-]{3,30}$/.test(String(v).trim()) || "Use the @handle or a channel ID starting UC.",
     },
     {
       name: "wikipediaTitle",

@@ -351,7 +351,7 @@ test("Call It sources parse YouTube, Wikipedia and Last.fm and survive failures"
     [
       { id: 1, youtubeChannelId: "UCaaaaaaaaaaaaaaaaaaaaaa", wikipediaTitle: "Alyssa Grace", lastfmName: "Alyssa Grace" },
       { id: 2, youtubeChannelId: "UCbbbbbbbbbbbbbbbbbbbbbb", wikipediaTitle: "Missing", lastfmName: "Nobody" },
-      { id: 3, youtubeChannelId: "@not-an-id" },
+      { id: 3, youtubeChannelId: "not an id" },
     ],
     { youtube: "k", lastfm: "k" },
     new Date("2026-12-01T10:00:00Z"),
@@ -363,4 +363,19 @@ test("Call It sources parse YouTube, Wikipedia and Last.fm and survive failures"
   const wiki = calls.find((c) => c.includes("Alyssa_Grace"))!;
   assert.match(wiki, /daily\/20261124\/20261130$/);
   assert.equal(calls.filter((c) => c.includes("youtube")).length, 1);
+});
+
+test("Call It YouTube accepts @handles as well as channel IDs", async () => {
+  const src = await import("../src/call-it/sources");
+  const fake = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    const handle = url.searchParams.get("forHandle");
+    if (handle === "@adela") return new Response(JSON.stringify({ items: [{ id: "UCxxxxxxxxxxxxxxxxxxxxxx", statistics: { viewCount: "5000", subscriberCount: "70" } }] }));
+    return new Response(JSON.stringify({ items: [] }));
+  }) as typeof fetch;
+  const stats = await src.youtubeStats(["@adela", "@nobodyhere", "not a ref"], "k", fake);
+  assert.deepEqual(stats.get("@adela"), { views: 5000, subs: 70 });
+  assert.equal(stats.has("@nobodyhere"), false);
+  assert.equal(src.isHandle("@adela"), true);
+  assert.equal(src.isChannelId("@adela"), false);
 });

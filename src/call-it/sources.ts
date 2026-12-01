@@ -27,33 +27,47 @@ const num = (v: unknown) => {
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
-/** YouTube: total views and subscribers for up to 50 channels per request. */
-export async function youtubeStats(channelIds: string[], key: string, f: Fetch = fetch) {
-  const out = new Map<string, { views: number | null; subs: number | null }>();
-  const ids = [...new Set(channelIds.filter((id) => /^UC[\w-]{22}$/.test(id)))];
-  for (let i = 0; i < ids.length; i += 50) {
-    const batch = ids.slice(i, i + 50);
+type YtStats = { views: number | null; subs: number | null };
+type YtItem = { id: string; statistics?: { viewCount?: string; subscriberCount?: string; hiddenSubscriberCount?: boolean } };
+
+const ytStats = (item: YtItem): YtStats => {
+  const s = item.statistics ?? {};
+  return { views: num(s.viewCount), subs: s.hiddenSubscriberCount ? null : num(s.subscriberCount) };
+};
+
+/** A channel reference is either an ID (UC + 22 characters) or an @handle. */
+export const isChannelId = (ref: string) => /^UC[\w-]{22}$/.test(ref);
+export const isHandle = (ref: string) => /^@[\w.-]{3,30}$/.test(ref);
+
+/**
+ * YouTube: total views and subscribers, keyed by the reference given.
+ * IDs go 50 to a request; each @handle takes one request of its own.
+ */
+export async function youtubeStats(refs: string[], key: string, f: Fetch = fetch) {
+  const out = new Map<string, YtStats>();
+  const unique = [...new Set(refs.map((r) => r.trim()))];
+  const ids = unique.filter(isChannelId);
+  const handles = unique.filter(isHandle);
+  const call = async (params: Record<string, string>) => {
     const url = new URL("https://www.googleapis.com/youtube/v3/channels");
     url.searchParams.set("part", "statistics");
-    url.searchParams.set("id", batch.join(","));
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     url.searchParams.set("key", key);
     try {
       const res = await f(url, { headers: { "User-Agent": USER_AGENT } });
-      if (!res.ok) continue;
-      const body = (await res.json()) as {
-        items?: { id: string; statistics?: { viewCount?: string; subscriberCount?: string; hiddenSubscriberCount?: boolean } }[];
-      };
-      for (const item of body.items ?? []) {
-        const s = item.statistics ?? {};
-        out.set(item.id, {
-          views: num(s.viewCount),
-          subs: s.hiddenSubscriberCount ? null : num(s.subscriberCount),
-        });
-      }
+      if (!res.ok) return [];
+      return ((await res.json()) as { items?: YtItem[] }).items ?? [];
     } catch {
-      // Leave this batch empty; the next run tries again.
+      return []; // leave it empty; the next run tries again
     }
+  };
+  for (let i = 0; i < ids.length; i += 50) {
+    for (const item of await call({ id: ids.slice(i, i + 50).join(",") })) out.set(item.id, ytStats(item));
   }
+  await pool(handles, 4, async (handle) => {
+    const [item] = await call({ forHandle: handle });
+    if (item) out.set(handle, ytStats(item));
+  });
   return out;
 }
 
