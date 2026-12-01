@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "The Index 50",
   description:
-    "Fifty people on the way up, picked before everyone else catches on. A new list every Thursday.",
+    "Fifty people on the way up, picked before everyone else catches on.",
   alternates: { canonical: "/the-index" },
 };
 export default async function TheIndexPage() {
@@ -22,7 +22,7 @@ export default async function TheIndexPage() {
       <header className="page-head">
         <div>
           <span className="kicker kicker--ink">
-            {week ? `Week ${isoWeek(week)} · Published ${formatDate(week)}` : "Every Thursday"}
+            {week ? `Week ${isoWeek(week)} · Published ${formatDate(week)}` : "Coming soon"}
           </span>
           <h1>
             The Index <i className="signal-text">50</i>
@@ -60,7 +60,7 @@ export default async function TheIndexPage() {
           })}
         </ol>
       ) : (
-        <p className="empty-note">The first list isn’t out yet. It comes out on a Thursday.</p>
+        <p className="empty-note">The first list isn’t out yet.</p>
       )}
       <section className="tip-banner" aria-labelledby="tip-title">
         <h2 id="tip-title">

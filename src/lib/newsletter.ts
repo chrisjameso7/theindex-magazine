@@ -67,7 +67,7 @@ export async function subscribe(
 
 const welcomeText = `You're on the list.
 
-Every Thursday you'll get one email from The Index: the new Index 50, the reviews worth reading, and the people we think are next.
+Every so often you'll get an email from The Index: new reviews, the Index when it drops, and the people we think are next.
 
 Know someone we should be writing about? Tell us: https://lumiereindex.com/put-us-on
 
@@ -89,7 +89,7 @@ export function welcomeEmailHTML() {
 <p style="margin:6px 0 16px;font:bold 10px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;color:#4A463F">MAGAZINE BY LUMIÈRE</p></td></tr>
 <tr><td style="padding:28px">
 <p style="margin:0 0 18px;font:34px/1.05 Georgia,'Times New Roman',serif;color:#121212">You’re on the <i>list.</i></p>
-${p("Every Thursday you’ll get one email from us: the new Index 50, the reviews worth reading, and the people we think are next.")}
+${p("Every so often you’ll get an email from us: new reviews, the Index when it drops, and the people we think are next.")}
 ${p('Know someone we should be writing about? <a href="https://lumiereindex.com/put-us-on" style="color:#C2410C">Tell us</a>.')}
 <p style="margin:24px 0 0"><a href="https://lumiereindex.com" style="display:inline-block;background:#FF5A1F;color:#121212;border:2px solid #121212;border-radius:999px;padding:12px 20px;font:bold 15px Arial,Helvetica,sans-serif;text-decoration:none">Read The Index</a></p>
 </td></tr>

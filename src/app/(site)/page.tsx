@@ -188,11 +188,11 @@ export default async function Home() {
               The Index{index.week ? ` · Week ${isoWeek(index.week)}` : ""}
             </span>
             <h2 id="index-title">
-              Who’s rising <i>this week.</i>
+              Who’s rising <i>right now.</i>
             </h2>
             <p>
-              Fifty names, ranked every Thursday. The numbers make the
-              shortlist and our editors set the order.
+              Fifty names, ranked by who’s rising fastest. The numbers make
+              the shortlist and our editors set the order.
             </p>
             <Link className="pill pill--ink" href="/the-index">
               See all 50

@@ -29,7 +29,7 @@ export default function About() {
         <strong>Personal.</strong> First-person essays about a song, a show or
         a person that mattered to the writer.
         <br />
-        <strong>The Index 50.</strong> A weekly ranked list. Public numbers build
+        <strong>The Index 50.</strong> A ranked list of people on the way up. Public numbers build
         the shortlist, and editors set the order, moving an entry five places
         at most.
         <br />

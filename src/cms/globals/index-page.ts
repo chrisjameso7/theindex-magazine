@@ -9,7 +9,6 @@ export const indexPageDefaults = {
     "Growth over size. We build the shortlist from public numbers like streams, views, followers and search interest, and we look at how fast someone is rising, not how big they already are.",
     "Editors set the order, and can move anyone five places at most from where the numbers put them.",
     "Nobody pays to be here, and we don’t list friends or anyone we work with.",
-    "A new list comes out every Thursday.",
   ].join("\n"),
 };
 

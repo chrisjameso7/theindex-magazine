@@ -26,15 +26,15 @@ export default function NewsletterSignup({ compact = false }: { compact?: boolea
     <section className={`newsletter ${compact ? "newsletter--compact" : ""}`} aria-labelledby="newsletter-title">
       <div>
         <h2 id="newsletter-title">
-          One email, every Thursday. <i>The list before it’s a list.</i>
+          Hear it here first. <i>The list before it’s a list.</i>
         </h2>
         {!compact && (
-          <p>The new Index 50, the reviews worth reading, and who we think is next. Unsubscribe any time.</p>
+          <p>New reviews, the Index when it drops, and who we think is next. No schedule, no spam. Unsubscribe any time.</p>
         )}
       </div>
       {state === "done" ? (
         <p className="newsletter-done" role="status">
-          You’re in. See you Thursday.
+          You’re in. We’ll be in touch.
         </p>
       ) : (
         <form onSubmit={submit} noValidate>
