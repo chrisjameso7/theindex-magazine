@@ -436,7 +436,7 @@ export interface Artist {
   id: number;
   name: string;
   slug: string;
-  scene: 'pop' | 'afrobeats';
+  scene: 'pop' | 'rnb' | 'country' | 'alternative' | 'latin' | 'kpop' | 'afrobeats';
   status: 'active' | 'suggested' | 'retired';
   /**
    * The channel @handle (e.g. @adela) or its ID starting UC….

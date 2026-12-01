@@ -1,6 +1,7 @@
 import Link from "next/link";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import { getCMS } from "@/lib/cms";
+import { callItScenes } from "@/cms/collections/call-it";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -45,10 +46,7 @@ const steps = [
 
 export default async function TheIndexPage() {
   const artists = await trackedArtists();
-  const scenes = [
-    { key: "pop", label: "Pop" },
-    { key: "afrobeats", label: "Afrobeats" },
-  ];
+  const scenes = callItScenes.map((s) => ({ key: s.value, label: s.label }));
   return (
     <main id="main-content" className="wrap">
       <header className="page-head">

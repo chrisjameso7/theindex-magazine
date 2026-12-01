@@ -9,7 +9,12 @@ import { editorOnly, adminOnly, isEditor } from "../access";
 
 export const callItScenes = [
   { label: "Pop", value: "pop" },
-  { label: "Afrobeats", value: "afrobeats" },
+  { label: "R&B and rap", value: "rnb" },
+  { label: "Country", value: "country" },
+  { label: "Alternative", value: "alternative" },
+  { label: "Latin", value: "latin" },
+  { label: "K-pop", value: "kpop" },
+  { label: "Africa", value: "afrobeats" },
 ];
 
 export const Artists: CollectionConfig = {
