@@ -1,0 +1,31 @@
+name: Call It daily data
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # 05:17 UTC every day
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: call-it-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Fetch and save today's numbers
+        run: npx tsx scripts/call-it-refresh.mts
+        env:
+          CALL_IT_DATABASE_URL: ${{ secrets.CALL_IT_DATABASE_URL }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}

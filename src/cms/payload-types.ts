@@ -76,6 +76,11 @@ export interface Config {
     discoveries: Discovery;
     tips: Tip;
     applications: Application;
+    artists: Artist;
+    'artist-snapshots': ArtistSnapshot;
+    players: Player;
+    'player-logins': PlayerLogin;
+    picks: Pick;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +97,11 @@ export interface Config {
     discoveries: DiscoveriesSelect<false> | DiscoveriesSelect<true>;
     tips: TipsSelect<false> | TipsSelect<true>;
     applications: ApplicationsSelect<false> | ApplicationsSelect<true>;
+    artists: ArtistsSelect<false> | ArtistsSelect<true>;
+    'artist-snapshots': ArtistSnapshotsSelect<false> | ArtistSnapshotsSelect<true>;
+    players: PlayersSelect<false> | PlayersSelect<true>;
+    'player-logins': PlayerLoginsSelect<false> | PlayerLoginsSelect<true>;
+    picks: PicksSelect<false> | PicksSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -417,6 +427,106 @@ export interface Application {
   createdAt: string;
 }
 /**
+ * The board players pick from. Only active artists are tracked and shown. Player suggestions arrive as Suggested.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists".
+ */
+export interface Artist {
+  id: number;
+  name: string;
+  slug: string;
+  scene: 'pop' | 'afrobeats';
+  status: 'active' | 'suggested' | 'retired';
+  /**
+   * The channel ID, starting UC… (not the @handle).
+   */
+  youtubeChannelId?: string | null;
+  /**
+   * The English Wikipedia article title, e.g. Alyssa_Grace_(singer). Leave empty if none.
+   */
+  wikipediaTitle?: string | null;
+  /**
+   * The artist name exactly as on Last.fm.
+   */
+  lastfmName?: string | null;
+  photo?: (number | null) | Media;
+  suggestedBy?: (number | null) | Player;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "players".
+ */
+export interface Player {
+  id: number;
+  email: string;
+  handle: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * One row per artist per day, written by the daily data job.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-snapshots".
+ */
+export interface ArtistSnapshot {
+  id: number;
+  artist: number | Artist;
+  takenOn: string;
+  ytViews?: number | null;
+  ytSubs?: number | null;
+  wikiViews7d?: number | null;
+  lastfmListeners?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "player-logins".
+ */
+export interface PlayerLogin {
+  id: number;
+  email: string;
+  tokenHash: string;
+  expiresAt: string;
+  usedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "picks".
+ */
+export interface Pick {
+  id: number;
+  player: number | Player;
+  /**
+   * The Thursday the picks lock.
+   */
+  week: string;
+  choices?:
+    | {
+        artist: number | Artist;
+        /**
+         * How big the artist was when picked (0–100).
+         */
+        sizePercentile?: number | null;
+        /**
+         * Early bonus fixed at pick time.
+         */
+        bonus?: number | null;
+        points?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  points?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -475,6 +585,26 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'applications';
         value: number | Application;
+      } | null)
+    | ({
+        relationTo: 'artists';
+        value: number | Artist;
+      } | null)
+    | ({
+        relationTo: 'artist-snapshots';
+        value: number | ArtistSnapshot;
+      } | null)
+    | ({
+        relationTo: 'players';
+        value: number | Player;
+      } | null)
+    | ({
+        relationTo: 'player-logins';
+        value: number | PlayerLogin;
+      } | null)
+    | ({
+        relationTo: 'picks';
+        value: number | Pick;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -730,6 +860,79 @@ export interface ApplicationsSelect<T extends boolean = true> {
   social?: T;
   status?: T;
   editorNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists_select".
+ */
+export interface ArtistsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  scene?: T;
+  status?: T;
+  youtubeChannelId?: T;
+  wikipediaTitle?: T;
+  lastfmName?: T;
+  photo?: T;
+  suggestedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-snapshots_select".
+ */
+export interface ArtistSnapshotsSelect<T extends boolean = true> {
+  artist?: T;
+  takenOn?: T;
+  ytViews?: T;
+  ytSubs?: T;
+  wikiViews7d?: T;
+  lastfmListeners?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "players_select".
+ */
+export interface PlayersSelect<T extends boolean = true> {
+  email?: T;
+  handle?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "player-logins_select".
+ */
+export interface PlayerLoginsSelect<T extends boolean = true> {
+  email?: T;
+  tokenHash?: T;
+  expiresAt?: T;
+  usedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "picks_select".
+ */
+export interface PicksSelect<T extends boolean = true> {
+  player?: T;
+  week?: T;
+  choices?:
+    | T
+    | {
+        artist?: T;
+        sizePercentile?: T;
+        bonus?: T;
+        points?: T;
+        id?: T;
+      };
+  points?: T;
   updatedAt?: T;
   createdAt?: T;
 }

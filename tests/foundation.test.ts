@@ -293,3 +293,74 @@ test("Index weeks snap to one calendar day and movement is computed from last we
   assert.deepEqual(movementFrom(9, 4), { movement: "down", places: 5 });
   assert.deepEqual(movementFrom(4, 4), { movement: "same", places: null });
 });
+
+test("Call It scoring: growth is scale-free, robust to outliers, and rewards early picks", async () => {
+  const s = await import("../src/call-it/score");
+  // Same relative growth scores the same whatever the size (smoothing aside).
+  const small = s.logGrowth(1_000_000, 2_000_000, "ytViews");
+  const big = s.logGrowth(100_000_000, 200_000_000, "ytViews");
+  assert.ok(Math.abs(small - big) < 0.01);
+
+  // One viral outlier does not flatten everyone else.
+  const z = s.robustZ([0.01, 0.02, 0.03, 0.04, 5]);
+  assert.equal(z[4], 3);
+  assert.ok(z[3] > z[0]);
+
+  const pct = s.percentileRanks([1, 2, 3]);
+  assert.deepEqual(pct, [0, 50, 100]);
+
+  const board = s.scoreWeek([
+    { id: "fast-small", start: { ytViews: 10_000, wiki: 100, lastfm: 1_000 }, end: { ytViews: 40_000, wiki: 600, lastfm: 3_000 } },
+    { id: "slow-big", start: { ytViews: 50_000_000, wiki: 20_000, lastfm: 900_000 }, end: { ytViews: 50_500_000, wiki: 20_500, lastfm: 905_000 } },
+    { id: "flat", start: { ytViews: 500_000, wiki: 800 }, end: { ytViews: 500_000, wiki: 800 } },
+    { id: "no-data", start: {}, end: {} },
+  ]);
+  const by = Object.fromEntries(board.map((b) => [b.id, b]));
+  assert.ok((by["fast-small"].growthPercentile ?? 0) > (by["slow-big"].growthPercentile ?? 0));
+  assert.equal(by["fast-small"].growthPercentile, 100);
+  assert.equal(by["no-data"].composite, null);
+  assert.ok((by["slow-big"].sizePercentile ?? 0) > (by["fast-small"].sizePercentile ?? 0));
+
+  assert.equal(s.earlyBonus(0), 2);
+  assert.equal(s.earlyBonus(100), 1);
+  assert.equal(s.pickPoints(80, s.earlyBonus(25)), 140);
+  assert.equal(s.pickPoints(null, 2), 0);
+});
+
+test("Call It sources parse YouTube, Wikipedia and Last.fm and survive failures", async () => {
+  const src = await import("../src/call-it/sources");
+  const calls: string[] = [];
+  const fake = (async (input: string | URL) => {
+    const url = String(input);
+    calls.push(url);
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+    if (url.includes("googleapis.com/youtube")) {
+      return json({ items: [
+        { id: "UCaaaaaaaaaaaaaaaaaaaaaa", statistics: { viewCount: "120000", subscriberCount: "3400" } },
+        { id: "UCbbbbbbbbbbbbbbbbbbbbbb", statistics: { viewCount: "999", hiddenSubscriberCount: true } },
+      ] });
+    }
+    if (url.includes("wikimedia.org") && url.includes("Missing")) return json({}, 404);
+    if (url.includes("wikimedia.org")) return json({ items: [{ views: 10 }, { views: 15 }, { views: 5 }] });
+    if (url.includes("audioscrobbler") && url.includes("Nobody")) return json({ error: 6 });
+    if (url.includes("audioscrobbler")) return json({ artist: { stats: { listeners: "45210" } } });
+    throw new Error("network down");
+  }) as typeof fetch;
+
+  const readings = await src.readAll(
+    [
+      { id: 1, youtubeChannelId: "UCaaaaaaaaaaaaaaaaaaaaaa", wikipediaTitle: "Alyssa Grace", lastfmName: "Alyssa Grace" },
+      { id: 2, youtubeChannelId: "UCbbbbbbbbbbbbbbbbbbbbbb", wikipediaTitle: "Missing", lastfmName: "Nobody" },
+      { id: 3, youtubeChannelId: "@not-an-id" },
+    ],
+    { youtube: "k", lastfm: "k" },
+    new Date("2026-12-01T10:00:00Z"),
+    fake,
+  );
+  assert.deepEqual(readings.get(1), { ytViews: 120000, ytSubs: 3400, wikiViews7d: 30, lastfmListeners: 45210 });
+  assert.deepEqual(readings.get(2), { ytViews: 999, ytSubs: null, wikiViews7d: 0, lastfmListeners: null });
+  assert.deepEqual(readings.get(3), { ytViews: null, ytSubs: null, wikiViews7d: null, lastfmListeners: null });
+  const wiki = calls.find((c) => c.includes("Alyssa_Grace"))!;
+  assert.match(wiki, /daily\/20261124\/20261130$/);
+  assert.equal(calls.filter((c) => c.includes("youtube")).length, 1);
+});

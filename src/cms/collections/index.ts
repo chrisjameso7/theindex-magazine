@@ -1,5 +1,6 @@
 import { recoveryEmail } from "../recovery-email";
 import { indexEntryRules } from "../index-entries";
+import { callItCollections } from "./call-it";
 import type { CollectionConfig, Field, PayloadRequest } from "payload";
 import {
   isAdmin,
@@ -691,4 +692,5 @@ export const newsroomCollections = [
   Discoveries,
   Tips,
   Applications,
+  ...callItCollections,
 ];
