@@ -72,6 +72,15 @@ export interface Config {
     sections: Section;
     media: Media;
     articles: Article;
+    'index-entries': IndexEntry;
+    discoveries: Discovery;
+    tips: Tip;
+    applications: Application;
+    artists: Artist;
+    'artist-snapshots': ArtistSnapshot;
+    players: Player;
+    'player-logins': PlayerLogin;
+    picks: Pick;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +93,15 @@ export interface Config {
     sections: SectionsSelect<false> | SectionsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
+    'index-entries': IndexEntriesSelect<false> | IndexEntriesSelect<true>;
+    discoveries: DiscoveriesSelect<false> | DiscoveriesSelect<true>;
+    tips: TipsSelect<false> | TipsSelect<true>;
+    applications: ApplicationsSelect<false> | ApplicationsSelect<true>;
+    artists: ArtistsSelect<false> | ArtistsSelect<true>;
+    'artist-snapshots': ArtistSnapshotsSelect<false> | ArtistSnapshotsSelect<true>;
+    players: PlayersSelect<false> | PlayersSelect<true>;
+    'player-logins': PlayerLoginsSelect<false> | PlayerLoginsSelect<true>;
+    picks: PicksSelect<false> | PicksSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -93,8 +111,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'index-page': IndexPage;
+  };
+  globalsSelect: {
+    'index-page': IndexPageSelect<false> | IndexPageSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -270,6 +292,10 @@ export interface Article {
   contributors: (number | Contributor)[];
   format: 'news' | 'feature' | 'interview' | 'analysis' | 'review';
   /**
+   * The Index verdict scale. Shown on reviews only.
+   */
+  verdict?: ('obsessed' | 'on-repeat' | 'fine' | 'skip') | null;
+  /**
    * Save approval before publishing.
    */
   reviewStatus: 'draft' | 'in_review' | 'changes_requested' | 'approved';
@@ -301,6 +327,204 @@ export interface Article {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * One row per place on the weekly list. Signals build the shortlist; editors may move an entry at most five places.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "index-entries".
+ */
+export interface IndexEntry {
+  id: number;
+  /**
+   * The Thursday this list is published. A week only appears on the site once every entry in it is published.
+   */
+  week: string;
+  rank: number;
+  name: string;
+  category: 'music' | 'film-tv' | 'internet' | 'style' | 'books' | 'art' | 'sport' | 'gaming' | 'culture';
+  why: string;
+  /**
+   * Worked out on save by comparing names with last week's list.
+   */
+  movement: 'new' | 'up' | 'down' | 'same';
+  /**
+   * How many places it moved since last week. Worked out on save.
+   */
+  places?: number | null;
+  story?: (number | null) | Article;
+  /**
+   * Only published entries appear on the site.
+   */
+  isPublished?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Our receipts: who we covered before everyone else. Only use figures you can source.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discoveries".
+ */
+export interface Discovery {
+  id: number;
+  name: string;
+  story?: (number | null) | Article;
+  firstCoveredAt: string;
+  /**
+   * What the figure counts, e.g. followers, monthly listeners, subscribers, views. Leave blank to show a milestone instead.
+   */
+  metricLabel?: string | null;
+  metricThen?: string | null;
+  metricNow?: string | null;
+  /**
+   * Only published entries appear on the site.
+   */
+  isPublished?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Reader tips from the Put Us On form.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tips".
+ */
+export interface Tip {
+  id: number;
+  name: string;
+  link: string;
+  why?: string | null;
+  isSelf?: boolean | null;
+  email?: string | null;
+  status: 'new' | 'listening' | 'covered' | 'passed';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Applications from the Write for us page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applications".
+ */
+export interface Application {
+  id: number;
+  name: string;
+  email: string;
+  location?: string | null;
+  beats?: ('music' | 'film-tv' | 'internet' | 'style' | 'books' | 'art' | 'sport' | 'gaming' | 'culture')[] | null;
+  formats?: ('discover' | 'critique' | 'personal')[] | null;
+  pitch: string;
+  whyThem?: string | null;
+  samples?: string | null;
+  social?: string | null;
+  status: 'new' | 'reviewing' | 'accepted' | 'declined';
+  /**
+   * Private to staff.
+   */
+  editorNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * The board players pick from. Only active artists are tracked and shown. Player suggestions arrive as Suggested.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists".
+ */
+export interface Artist {
+  id: number;
+  name: string;
+  slug: string;
+  scene: 'pop' | 'afrobeats';
+  status: 'active' | 'suggested' | 'retired';
+  /**
+   * The channel @handle (e.g. @adela) or its ID starting UC….
+   */
+  youtubeChannelId?: string | null;
+  /**
+   * The English Wikipedia article title, e.g. Alyssa_Grace_(singer). Leave empty if none.
+   */
+  wikipediaTitle?: string | null;
+  /**
+   * The artist name exactly as on Last.fm.
+   */
+  lastfmName?: string | null;
+  photo?: (number | null) | Media;
+  suggestedBy?: (number | null) | Player;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "players".
+ */
+export interface Player {
+  id: number;
+  email: string;
+  handle: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * One row per artist per day, written by the daily data job.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-snapshots".
+ */
+export interface ArtistSnapshot {
+  id: number;
+  artist: number | Artist;
+  takenOn: string;
+  ytViews?: number | null;
+  ytSubs?: number | null;
+  wikiViews7d?: number | null;
+  lastfmListeners?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "player-logins".
+ */
+export interface PlayerLogin {
+  id: number;
+  email: string;
+  tokenHash: string;
+  expiresAt: string;
+  usedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "picks".
+ */
+export interface Pick {
+  id: number;
+  player: number | Player;
+  /**
+   * The Thursday the picks lock.
+   */
+  week: string;
+  choices?:
+    | {
+        artist: number | Artist;
+        /**
+         * How big the artist was when picked (0–100).
+         */
+        sizePercentile?: number | null;
+        /**
+         * Early bonus fixed at pick time.
+         */
+        bonus?: number | null;
+        points?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  points?: number | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -345,6 +569,42 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'articles';
         value: number | Article;
+      } | null)
+    | ({
+        relationTo: 'index-entries';
+        value: number | IndexEntry;
+      } | null)
+    | ({
+        relationTo: 'discoveries';
+        value: number | Discovery;
+      } | null)
+    | ({
+        relationTo: 'tips';
+        value: number | Tip;
+      } | null)
+    | ({
+        relationTo: 'applications';
+        value: number | Application;
+      } | null)
+    | ({
+        relationTo: 'artists';
+        value: number | Artist;
+      } | null)
+    | ({
+        relationTo: 'artist-snapshots';
+        value: number | ArtistSnapshot;
+      } | null)
+    | ({
+        relationTo: 'players';
+        value: number | Player;
+      } | null)
+    | ({
+        relationTo: 'player-logins';
+        value: number | PlayerLogin;
+      } | null)
+    | ({
+        relationTo: 'picks';
+        value: number | Pick;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -513,6 +773,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   section?: T;
   contributors?: T;
   format?: T;
+  verdict?: T;
   reviewStatus?: T;
   assignedTo?: T;
   publishedAt?: T;
@@ -536,6 +797,144 @@ export interface ArticlesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "index-entries_select".
+ */
+export interface IndexEntriesSelect<T extends boolean = true> {
+  week?: T;
+  rank?: T;
+  name?: T;
+  category?: T;
+  why?: T;
+  movement?: T;
+  places?: T;
+  story?: T;
+  isPublished?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "discoveries_select".
+ */
+export interface DiscoveriesSelect<T extends boolean = true> {
+  name?: T;
+  story?: T;
+  firstCoveredAt?: T;
+  metricLabel?: T;
+  metricThen?: T;
+  metricNow?: T;
+  isPublished?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tips_select".
+ */
+export interface TipsSelect<T extends boolean = true> {
+  name?: T;
+  link?: T;
+  why?: T;
+  isSelf?: T;
+  email?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applications_select".
+ */
+export interface ApplicationsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  location?: T;
+  beats?: T;
+  formats?: T;
+  pitch?: T;
+  whyThem?: T;
+  samples?: T;
+  social?: T;
+  status?: T;
+  editorNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artists_select".
+ */
+export interface ArtistsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  scene?: T;
+  status?: T;
+  youtubeChannelId?: T;
+  wikipediaTitle?: T;
+  lastfmName?: T;
+  photo?: T;
+  suggestedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "artist-snapshots_select".
+ */
+export interface ArtistSnapshotsSelect<T extends boolean = true> {
+  artist?: T;
+  takenOn?: T;
+  ytViews?: T;
+  ytSubs?: T;
+  wikiViews7d?: T;
+  lastfmListeners?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "players_select".
+ */
+export interface PlayersSelect<T extends boolean = true> {
+  email?: T;
+  handle?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "player-logins_select".
+ */
+export interface PlayerLoginsSelect<T extends boolean = true> {
+  email?: T;
+  tokenHash?: T;
+  expiresAt?: T;
+  usedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "picks_select".
+ */
+export interface PicksSelect<T extends boolean = true> {
+  player?: T;
+  week?: T;
+  choices?:
+    | T
+    | {
+        artist?: T;
+        sizePercentile?: T;
+        bonus?: T;
+        points?: T;
+        id?: T;
+      };
+  points?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -576,6 +975,41 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * The text at the top of /the-index. Entries themselves live in Index Entries.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "index-page".
+ */
+export interface IndexPage {
+  id: number;
+  /**
+   * One or two sentences under the headline.
+   */
+  intro: string;
+  /**
+   * How the list is made. One rule per line.
+   */
+  rules: string;
+  /**
+   * Optional note for this week, shown above the list. Clear it when the next list goes up.
+   */
+  weekNote?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "index-page_select".
+ */
+export interface IndexPageSelect<T extends boolean = true> {
+  intro?: T;
+  rules?: T;
+  weekNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
