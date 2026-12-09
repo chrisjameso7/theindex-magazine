@@ -188,6 +188,8 @@ export interface Contributor {
   createdAt: string;
 }
 /**
+ * Only upload images you have the right to use: your own, free-licence (Unsplash, Pexels) or official press stills, credited as the source asks (e.g. "Courtesy of Warner Bros."). No random Google images. If saving fails, wait five seconds and press Save again.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -262,7 +264,7 @@ export interface Section {
   createdAt: string;
 }
 /**
- * Save your draft before using Preview. Approval and publication are separate actions.
+ * Save your draft before using Preview. Approval and publication are separate actions. If a save says "Something went wrong", don't close the page: wait five seconds and press Save again.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "articles".

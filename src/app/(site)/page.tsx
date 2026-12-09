@@ -177,21 +177,21 @@ export default async function Home() {
         <section className="index-teaser" aria-labelledby="index-title">
           <div className="index-teaser-copy">
             <span className="kicker kicker--ink">
-              The Index · Opening in December
+              The Grid · A new movie puzzle every day
             </span>
             <h2 id="index-title">
-              Call who’s next. <i>Get the credit.</i>
+              Nine squares. <i>How rare are your picks?</i>
             </h2>
             <p>
-              Pick the artists you think are about to blow up. We track their
-              real growth, and whoever calls it first tops the board.
+              Name a film that fits both clues: the star, the director or the
+              decade. The fewer players who pick the same film, the better you score.
             </p>
-            <Link className="pill pill--ink" href="/the-index">
-              How it works
+            <Link className="pill pill--ink" href="/grid">
+              Play today’s grid
             </Link>
           </div>
           <ol className="rank-list">
-              {["Pick five artists", "We track their growth", "Early calls score double"].map((step, i) => (
+              {["Pick a square", "Name a film that fits", "Go rare, then share"].map((step, i) => (
                 <li key={step}>
                   <span className="rank">{String(i + 1).padStart(2, "0")}</span>
                   <span className="rank-name">

@@ -2,7 +2,7 @@ export const editorialNavigation = [
   { label: "Discover", href: "/sections/discover", slug: "discover" },
   { label: "Critique", href: "/sections/critique", slug: "critique" },
   { label: "Personal", href: "/sections/personal", slug: "personal" },
-  { label: "The Index", href: "/the-index", slug: "the-index" },
+  { label: "The Grid", href: "/grid", slug: "grid" },
   { label: "Called It", href: "/called-it", slug: "called-it" },
 ] as const;
 export const verdicts = {

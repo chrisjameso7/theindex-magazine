@@ -1,8 +1,8 @@
 name: Call It daily data
 
+# Paused 9 Dec 2026: YouTube's API rules don't allow turning its counts into scores.
+# Run by hand only until Call It's scoring is rebuilt.
 on:
-  schedule:
-    - cron: "17 5 * * *" # 05:17 UTC every day
   workflow_dispatch: {}
 
 permissions:
