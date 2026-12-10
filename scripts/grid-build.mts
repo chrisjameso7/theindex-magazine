@@ -27,8 +27,10 @@ if (fixture) {
   films = await fetchFilms(Number(process.env.GRID_MIN_LINKS || 30));
   console.log(`Wikidata: ${films.length} films`);
   if (films.length < 500) { console.error("Too few films came back; stopping so nothing is overwritten."); process.exit(1); }
-  credits = await fetchCredits(films.map((f) => f.id));
-  console.log(`Wikidata: ${credits.length} credits`);
+  const got = await fetchCredits(films.map((f) => f.id));
+  credits = got;
+  console.log(`Wikidata: ${credits.length} credits (${got.skipped?.length ?? 0} films skipped)`);
+  if ((got.skipped?.length ?? 0) > films.length / 4) { console.error("Too many films without credits; stopping."); process.exit(1); }
 }
 const pools = fixture ? { minFilms: 4, actors: 60, directors: 20, minAnswers: 2 } : {};
 

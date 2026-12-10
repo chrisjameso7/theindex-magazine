@@ -30,7 +30,7 @@ export function creditsQuery(ids: string[]) {
 
 const qid = (uri: string) => uri.slice(uri.lastIndexOf("/") + 1);
 
-export async function sparql(query: string, f: Fetch = fetch, attempts = 4): Promise<Row[]> {
+export async function sparql(query: string, f: Fetch = fetch, attempts = 4, baseWait = 5): Promise<Row[]> {
   let last = "";
   for (let i = 0; i < attempts; i++) {
     const res = await f(WDQS, {
@@ -40,7 +40,7 @@ export async function sparql(query: string, f: Fetch = fetch, attempts = 4): Pro
     });
     if (res.ok) return ((await res.json()) as { results: { bindings: Row[] } }).results.bindings;
     last = `${res.status} ${(await res.text()).slice(0, 200)}`;
-    const wait = Number(res.headers.get("retry-after")) || 5 * 2 ** i;
+    const wait = Number(res.headers.get("retry-after")) || baseWait * 2 ** i;
     await new Promise((r) => setTimeout(r, wait * 1000));
   }
   throw new Error("Wikidata query failed: " + last);
@@ -61,12 +61,31 @@ export async function fetchFilms(minLinks = 30, f: Fetch = fetch): Promise<Film[
   return [...byId.values()];
 }
 
-export async function fetchCredits(filmIds: string[], f: Fetch = fetch, batch = 150, pause = 1000): Promise<Credit[]> {
-  const out: Credit[] = [];
-  for (let i = 0; i < filmIds.length; i += batch) {
-    const rows = await sparql(creditsQuery(filmIds.slice(i, i + batch)), f);
+/**
+ * Cast and directors, in small batches. A batch that keeps failing is split in
+ * half and retried; a single film that still fails is skipped, not fatal.
+ */
+export async function fetchCredits(filmIds: string[], f: Fetch = fetch, batch = 60, pause = 1000, baseWait = 5): Promise<Credit[] & { skipped?: string[] }> {
+  const out: Credit[] & { skipped?: string[] } = [];
+  out.skipped = [];
+  const run = async (ids: string[]): Promise<void> => {
+    let rows: Row[];
+    try {
+      rows = await sparql(creditsQuery(ids), f, 3, baseWait);
+    } catch (e) {
+      if (ids.length > 1) {
+        const mid = Math.ceil(ids.length / 2);
+        await run(ids.slice(0, mid));
+        await run(ids.slice(mid));
+      } else {
+        out.skipped!.push(ids[0]);
+        console.warn(`Skipped credits for ${ids[0]}: ${(e as Error).message.slice(0, 80)}`);
+      }
+      return;
+    }
     for (const r of rows) out.push({ film: qid(r.film.value), person: qid(r.person.value), name: r.name.value, role: r.role.value === "director" ? "director" : "cast" });
     if (pause) await new Promise((r) => setTimeout(r, pause));
-  }
+  };
+  for (let i = 0; i < filmIds.length; i += batch) await run(filmIds.slice(i, i + batch));
   return out;
 }
