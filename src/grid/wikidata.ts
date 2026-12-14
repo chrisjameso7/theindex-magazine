@@ -28,28 +28,6 @@ export function creditsQuery(ids: string[]) {
 }`;
 }
 
-export const WBAPI = "https://www.wikidata.org/w/api.php";
-
-/** English names for people, 50 per request, from Wikidata's standard API (not the query server). */
-export async function fetchNames(ids: string[], f: Fetch = fetch, pause = 300): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  for (let i = 0; i < ids.length; i += 50) {
-    const chunk = ids.slice(i, i + 50);
-    const url = `${WBAPI}?action=wbgetentities&format=json&props=labels&languages=en&maxlag=5&ids=${chunk.join("|")}`;
-    let data: { entities?: Record<string, { labels?: { en?: { value: string } } }> } | null = null;
-    for (let a = 0; a < 4 && !data; a++) {
-      try {
-        const res = await f(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
-        if (res.ok) { const j = await res.json(); if (!j.error) data = j; }
-      } catch { /* retry */ }
-      if (!data) await new Promise((r) => setTimeout(r, pause * 4 * (a + 1)));
-    }
-    for (const [id, e] of Object.entries(data?.entities ?? {})) { const n = e.labels?.en?.value; if (n) out.set(id, n); }
-    if (pause) await new Promise((r) => setTimeout(r, pause));
-  }
-  return out;
-}
-
 const qid = (uri: string) => uri.slice(uri.lastIndexOf("/") + 1);
 
 export async function sparql(query: string, f: Fetch = fetch, attempts = 4, baseWait = 5): Promise<Row[]> {
@@ -81,6 +59,25 @@ export async function fetchFilms(minLinks = 30, f: Fetch = fetch): Promise<Film[
     else if (year < prev.year) prev.year = year; // earliest release wins
   }
   return [...byId.values()];
+}
+
+/** English names for people, 200 per query. Logs and skips a batch that keeps failing. */
+export async function fetchNames(ids: string[], f: Fetch = fetch, pause = 300, baseWait = 2): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const chunk = ids.slice(i, i + 200);
+    try {
+      const rows = await sparql(`SELECT ?p ?name WHERE {
+  VALUES ?p { ${chunk.map((x) => "wd:" + x).join(" ")} }
+  ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
+}`, f, 3, baseWait);
+      for (const r of rows) out.set(qid(r.p.value), r.name.value);
+    } catch (e) {
+      console.warn(`Names batch ${i / 200 + 1} failed: ${(e as Error).message.slice(0, 80)}`);
+    }
+    if (pause) await new Promise((r) => setTimeout(r, pause));
+  }
+  return out;
 }
 
 /**

@@ -37,6 +37,7 @@ if (fixture) {
   const names = await fetchNames([...new Set(keep.map((c) => c.person))]);
   credits = keep.filter((c) => names.has(c.person)).map((c) => ({ ...c, name: names.get(c.person)! }));
   console.log(`Wikidata: ${names.size} named people, ${credits.length} credits kept`);
+  if (names.size < 100) { console.error("Too few names came back; stopping."); process.exit(1); }
 }
 const pools = fixture ? { minFilms: 4, actors: 60, directors: 20, minAnswers: 2 } : {};
 

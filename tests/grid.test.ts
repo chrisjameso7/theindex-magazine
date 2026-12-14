@@ -86,11 +86,14 @@ test("Wikidata rows become films and credits", async () => {
     { film: "Q25188", person: "Q38111", name: "", role: "cast" },
   ]);
   const { fetchNames } = await import("../src/grid/wikidata");
-  const namesFetch = (async (u: string) => {
-    assert.match(u, /action=wbgetentities/); assert.match(u, /ids=Q25191\|Q38111/);
-    return new Response(JSON.stringify({ entities: { Q25191: { labels: { en: { value: "Christopher Nolan" } } }, Q38111: { labels: { en: { value: "Leonardo DiCaprio" } } } } }), { status: 200 });
+  const namesFetch = (async (_u: string, init: RequestInit) => {
+    assert.match(decodeURIComponent(String(init.body).replace(/\+/g, " ")), /wd:Q25191 wd:Q38111/);
+    return reply([
+      b({ p: "http://www.wikidata.org/entity/Q25191", name: "Christopher Nolan" }),
+      b({ p: "http://www.wikidata.org/entity/Q38111", name: "Leonardo DiCaprio" }),
+    ]);
   }) as unknown as typeof fetch;
-  const names = await fetchNames(["Q25191", "Q38111"], namesFetch, 0);
+  const names = await fetchNames(["Q25191", "Q38111"], namesFetch, 0, 0);
   assert.equal(names.get("Q25191"), "Christopher Nolan");
   assert.equal(names.size, 2);
 });
