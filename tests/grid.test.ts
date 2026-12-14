@@ -74,28 +74,39 @@ test("Wikidata rows become films and credits", async () => {
   const creditsFetch = (async (_u: string, init: RequestInit) => {
     assert.match(String(init.body), /Q25188/);
     return reply([
-      b({ film: "http://www.wikidata.org/entity/Q25188", role: "director", person: "http://www.wikidata.org/entity/Q25191", name: "Christopher Nolan" }),
-      b({ film: "http://www.wikidata.org/entity/Q25188", role: "cast", person: "http://www.wikidata.org/entity/Q38111", name: "Leonardo DiCaprio" }),
+      b({ film: "http://www.wikidata.org/entity/Q25188", role: "director", person: "http://www.wikidata.org/entity/Q25191" }),
+      b({ film: "http://www.wikidata.org/entity/Q25188", role: "cast", person: "http://www.wikidata.org/entity/Q38111" }),
+      b({ film: "http://www.wikidata.org/entity/Q25188", role: "cast", person: "http://www.wikidata.org/.well-known/genid/abc" }),
     ]);
   }) as unknown as typeof fetch;
   const credits = await fetchCredits(["Q25188"], creditsFetch, 150, 0, 0);
   assert.deepEqual(credits.skipped, []);
   assert.deepEqual([...credits], [
-    { film: "Q25188", person: "Q25191", name: "Christopher Nolan", role: "director" },
-    { film: "Q25188", person: "Q38111", name: "Leonardo DiCaprio", role: "cast" },
+    { film: "Q25188", person: "Q25191", name: "", role: "director" },
+    { film: "Q25188", person: "Q38111", name: "", role: "cast" },
   ]);
+  const { fetchNames } = await import("../src/grid/wikidata");
+  const namesFetch = (async (u: string) => {
+    assert.match(u, /action=wbgetentities/); assert.match(u, /ids=Q25191\|Q38111/);
+    return new Response(JSON.stringify({ entities: { Q25191: { labels: { en: { value: "Christopher Nolan" } } }, Q38111: { labels: { en: { value: "Leonardo DiCaprio" } } } } }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const names = await fetchNames(["Q25191", "Q38111"], namesFetch, 0);
+  assert.equal(names.get("Q25191"), "Christopher Nolan");
+  assert.equal(names.size, 2);
 });
 
 test("a failing credits batch is split, and a bad film is skipped", async () => {
   const { fetchCredits } = await import("../src/grid/wikidata");
-  const ok = (id: string) => ({ results: { bindings: [{ film: { value: "x/" + id }, role: { value: "cast" }, person: { value: "x/P1" }, name: { value: "A" } }] } });
+  const ok = (id: string) => ({ results: { bindings: [{ film: { value: "x/" + id }, role: { value: "cast" }, person: { value: "http://www.wikidata.org/entity/Q99" } }] } });
   const f = (async (_u: string, init: RequestInit) => {
     const body = decodeURIComponent(String(init.body));
     const ids = [...body.matchAll(/wd:(Q\d+)/g)].map((m) => m[1]);
     if (ids.includes("Q3")) return new Response("502", { status: 502 });   // any batch with Q3 fails
     return new Response(JSON.stringify(ok(ids[0])), { status: 200 });
   }) as unknown as typeof fetch;
-  const credits = await fetchCredits(["Q1", "Q2", "Q3", "Q4"], f, 4, 0, 0);
-  assert.deepEqual(credits.skipped, ["Q3"]);
-  assert.ok(credits.some((c) => c.film === "Q1") && credits.some((c) => c.film === "Q4"));
+  const ids = Array.from({ length: 12 }, (_, i) => "Q" + (i + 1));
+  const credits = await fetchCredits(ids, f, 12, 0, 0);
+  // the 12-film batch fails, splits into 6+6; the half with Q3 (6 films) splits to 3+3; the 3 with Q3 are skipped together
+  assert.deepEqual(credits.skipped, ["Q1", "Q2", "Q3"]);
+  assert.ok(credits.some((c) => c.film === "Q4") && credits.some((c) => c.film === "Q7"));
 });

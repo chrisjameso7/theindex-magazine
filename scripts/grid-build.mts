@@ -11,7 +11,7 @@
  */
 import pg from "pg";
 import { addDays, buildIndex, clueKey, generatePuzzle, gridDay, type Credit, type Film } from "../src/grid/core";
-import { fetchCredits, fetchFilms } from "../src/grid/wikidata";
+import { fetchCredits, fetchFilms, fetchNames } from "../src/grid/wikidata";
 
 const url = (process.env.GRID_DATABASE_URL || process.env.CALL_IT_DATABASE_URL)?.trim();
 if (!url) { console.error("GRID_DATABASE_URL is not set."); process.exit(1); }
@@ -28,9 +28,15 @@ if (fixture) {
   console.log(`Wikidata: ${films.length} films`);
   if (films.length < 500) { console.error("Too few films came back; stopping so nothing is overwritten."); process.exit(1); }
   const got = await fetchCredits(films.map((f) => f.id));
-  credits = got;
-  console.log(`Wikidata: ${credits.length} credits (${got.skipped?.length ?? 0} films skipped)`);
+  console.log(`Wikidata: ${got.length} credits (${got.skipped?.length ?? 0} films skipped)`);
   if ((got.skipped?.length ?? 0) > films.length / 4) { console.error("Too many films without credits; stopping."); process.exit(1); }
+  // Only people with enough films can become clues, so only they need names.
+  const count = new Map<string, number>();
+  for (const c of got) count.set(c.role + c.person, (count.get(c.role + c.person) ?? 0) + 1);
+  const keep = got.filter((c) => (count.get(c.role + c.person) ?? 0) >= 5);
+  const names = await fetchNames([...new Set(keep.map((c) => c.person))]);
+  credits = keep.filter((c) => names.has(c.person)).map((c) => ({ ...c, name: names.get(c.person)! }));
+  console.log(`Wikidata: ${names.size} named people, ${credits.length} credits kept`);
 }
 const pools = fixture ? { minFilms: 4, actors: 60, directors: 20, minAnswers: 2 } : {};
 

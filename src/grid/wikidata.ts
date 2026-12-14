@@ -20,12 +20,34 @@ export function filmsQuery(minLinks: number) {
 }`;
 }
 
+// No labels here: names are fetched later, only for people who can become clues.
 export function creditsQuery(ids: string[]) {
-  return `SELECT ?film ?role ?person ?name WHERE {
+  return `SELECT ?film ?role ?person WHERE {
   VALUES ?film { ${ids.map((i) => "wd:" + i).join(" ")} }
   { ?film wdt:P161 ?person. BIND("cast" AS ?role) } UNION { ?film wdt:P57 ?person. BIND("director" AS ?role) }
-  ?person rdfs:label ?name. FILTER(LANG(?name) = "en")
 }`;
+}
+
+export const WBAPI = "https://www.wikidata.org/w/api.php";
+
+/** English names for people, 50 per request, from Wikidata's standard API (not the query server). */
+export async function fetchNames(ids: string[], f: Fetch = fetch, pause = 300): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50);
+    const url = `${WBAPI}?action=wbgetentities&format=json&props=labels&languages=en&maxlag=5&ids=${chunk.join("|")}`;
+    let data: { entities?: Record<string, { labels?: { en?: { value: string } } }> } | null = null;
+    for (let a = 0; a < 4 && !data; a++) {
+      try {
+        const res = await f(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+        if (res.ok) { const j = await res.json(); if (!j.error) data = j; }
+      } catch { /* retry */ }
+      if (!data) await new Promise((r) => setTimeout(r, pause * 4 * (a + 1)));
+    }
+    for (const [id, e] of Object.entries(data?.entities ?? {})) { const n = e.labels?.en?.value; if (n) out.set(id, n); }
+    if (pause) await new Promise((r) => setTimeout(r, pause));
+  }
+  return out;
 }
 
 const qid = (uri: string) => uri.slice(uri.lastIndexOf("/") + 1);
@@ -65,25 +87,28 @@ export async function fetchFilms(minLinks = 30, f: Fetch = fetch): Promise<Film[
  * Cast and directors, in small batches. A batch that keeps failing is split in
  * half and retried; a single film that still fails is skipped, not fatal.
  */
-export async function fetchCredits(filmIds: string[], f: Fetch = fetch, batch = 60, pause = 1000, baseWait = 5): Promise<Credit[] & { skipped?: string[] }> {
+export async function fetchCredits(filmIds: string[], f: Fetch = fetch, batch = 40, pause = 500, baseWait = 2): Promise<Credit[] & { skipped?: string[] }> {
   const out: Credit[] & { skipped?: string[] } = [];
   out.skipped = [];
   const run = async (ids: string[]): Promise<void> => {
     let rows: Row[];
     try {
-      rows = await sparql(creditsQuery(ids), f, 3, baseWait);
+      rows = await sparql(creditsQuery(ids), f, 2, baseWait);
     } catch (e) {
-      if (ids.length > 1) {
+      if (ids.length > 5) {
         const mid = Math.ceil(ids.length / 2);
         await run(ids.slice(0, mid));
         await run(ids.slice(mid));
       } else {
-        out.skipped!.push(ids[0]);
-        console.warn(`Skipped credits for ${ids[0]}: ${(e as Error).message.slice(0, 80)}`);
+        out.skipped!.push(...ids);
+        console.warn(`Skipped credits for ${ids.join(", ")}: ${(e as Error).message.slice(0, 60)}`);
       }
       return;
     }
-    for (const r of rows) out.push({ film: qid(r.film.value), person: qid(r.person.value), name: r.name.value, role: r.role.value === "director" ? "director" : "cast" });
+    for (const r of rows) {
+      if (!r.person.value.includes("/entity/Q") && !/\/Q\d+$/.test(r.person.value)) continue; // skip unknown values
+      out.push({ film: qid(r.film.value), person: qid(r.person.value), name: "", role: r.role.value === "director" ? "director" : "cast" });
+    }
     if (pause) await new Promise((r) => setTimeout(r, pause));
   };
   for (let i = 0; i < filmIds.length; i += batch) await run(filmIds.slice(i, i + batch));
