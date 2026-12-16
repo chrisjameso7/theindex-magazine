@@ -28,7 +28,7 @@ try {
   if (fixture || n === 0 || new Date().getUTCDay() === 1 || process.env.INDEX_REFRESH_PEOPLE === "1") {
     const people: Person[] = fixture ? (await import("../tests/fixtures/index-people")).fixturePeople : await fetchPeople();
     console.log(`Tracked people: ${people.length} (${people.filter((p) => p.kind === "actors").length} actors, ${people.filter((p) => p.kind === "music").length} music)`);
-    if (!fixture && people.length < 300) { console.error("Too few people came back; keeping the old list."); }
+    if (!fixture && people.length < 200) { console.error("Too few people came back; keeping the old list."); }
     else {
       await db.query("BEGIN");
       await db.query(`UPDATE lumiere_index.idx_people SET active = false`);
@@ -52,7 +52,7 @@ try {
   const start = addDays(yesterday, -95);
   let fetched = 0, failed = 0;
   const todo = tracked.filter((t) => !t.last || t.last < yesterday);
-  await pool(todo, fixture ? 1 : 8, async (t) => {
+  await pool(todo, fixture ? 1 : 3, async (t) => {
     const from = t.last && t.last >= start ? addDays(t.last, 1) : start;
     try {
       const items = fixture ? fakeViews(t.qid, from, yesterday) : await dailyViews(t.title, from, yesterday);

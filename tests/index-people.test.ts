@@ -48,3 +48,18 @@ test("slugs", () => {
   assert.equal(slugify("Rosé"), "rose");
   assert.equal(slugify("Florence + the Machine"), "florence-the-machine");
 });
+
+test("each person gets one chart, from their short description", async () => {
+  const { primaryKind } = await import("../src/people/sources");
+  assert.equal(primaryKind("American actor (born 1980)"), "actors");
+  assert.equal(primaryKind("American singer-songwriter"), "music");
+  assert.equal(primaryKind("English drummer, singer, songwriter and record producer"), "music");
+  assert.equal(primaryKind("American actor and filmmaker"), "actors");
+  assert.equal(primaryKind("American singer and actress"), "music");
+  assert.equal(primaryKind("Austrian and American actor, businessman, and politician"), "actors");
+  assert.equal(primaryKind("45th and 47th president of the United States"), null);
+  assert.equal(primaryKind("American politician and former rapper"), null);
+  assert.equal(primaryKind("American model and actress"), null);
+  assert.equal(primaryKind(undefined), null);
+  assert.equal(primaryKind("anything", true), "music");
+});

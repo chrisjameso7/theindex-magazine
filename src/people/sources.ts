@@ -11,21 +11,24 @@ const MUSIC = ["Q177220", "Q2252262", "Q639669", "Q488205"]; // singer, rapper, 
 const GROUPS = ["Q215380", "Q641066", "Q216337", "Q5741069"]; // musical group, girl group, boy band, rock band
 
 function peopleQuery(occupations: string[], minLinks: number, limit: number) {
-  return `SELECT ?p ?name ?links ?title WHERE {
+  return `SELECT ?p ?name ?links ?title ?desc WHERE {
   VALUES ?occ { ${occupations.map((o) => "wd:" + o).join(" ")} }
   ?p wdt:P106 ?occ; wdt:P31 wd:Q5; wikibase:sitelinks ?links.
   FILTER(?links >= ${minLinks})
   FILTER NOT EXISTS { ?p wdt:P570 [] }
+  FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
+  OPTIONAL { ?p schema:description ?desc. FILTER(LANG(?desc) = "en") }
   ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
   ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
 } ORDER BY DESC(?links) LIMIT ${limit}`;
 }
 function groupsQuery(minLinks: number, limit: number) {
-  return `SELECT ?p ?name ?links ?title WHERE {
+  return `SELECT ?p ?name ?links ?title ?desc WHERE {
   VALUES ?type { ${GROUPS.map((o) => "wd:" + o).join(" ")} }
   ?p wdt:P31 ?type; wikibase:sitelinks ?links.
   FILTER(?links >= ${minLinks})
   FILTER NOT EXISTS { ?p wdt:P576 [] }
+  OPTIONAL { ?p schema:description ?desc. FILTER(LANG(?desc) = "en") }
   ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
   ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
 } ORDER BY DESC(?links) LIMIT ${limit}`;
@@ -33,11 +36,33 @@ function groupsQuery(minLinks: number, limit: number) {
 
 const qid = (uri: string) => uri.slice(uri.lastIndexOf("/") + 1);
 
-function toPeople(rows: Record<string, { value: string }>[], kind: Kind): Person[] {
+const ACTING = /\b(actor|actress|comedian|filmmaker)\b/i;
+const MUSICAL = /\b(singer|rapper|musician|songwriter|singer-songwriter|band|group|duo|dj|guitarist|drummer|pianist|vocalist|record producer|music producer|boy band|girl group)\b/i;
+const NOT_ENTERTAINER = /\b(politician|president|governor|senator|mayor|businessman|businesswoman|athlete|footballer|wrestler|basketball|tennis|boxer|model|influencer|youtuber)\b/i;
+
+/**
+ * One chart per person, from their short description: whichever of acting or music
+ * is named first wins ("American actor and singer" is an actor). People described
+ * mainly as something else (a politician, an athlete) are left out.
+ */
+export function primaryKind(desc: string | undefined, group = false): Kind | null {
+  if (group) return "music";
+  if (!desc) return null;
+  const a = desc.search(ACTING), m = desc.search(MUSICAL), x = desc.search(NOT_ENTERTAINER);
+  const first = [a, m].filter((i) => i >= 0);
+  if (!first.length) return null;
+  const best = Math.min(...first);
+  if (x >= 0 && x < best) return null;
+  return a >= 0 && (m < 0 || a < m) ? "actors" : "music";
+}
+
+function toPeople(rows: Record<string, { value: string }>[], group = false): Person[] {
   const seen = new Map<string, Person>();
   for (const r of rows) {
     const id = qid(r.p.value);
     if (seen.has(id)) continue;
+    const kind = primaryKind(r.desc?.value, group);
+    if (!kind) continue;
     seen.set(id, { qid: id, kind, name: r.name.value, slug: slugify(r.name.value), title: r.title.value, links: Number(r.links.value) });
   }
   return [...seen.values()];
@@ -45,14 +70,15 @@ function toPeople(rows: Record<string, { value: string }>[], kind: Kind): Person
 
 /** The candidate pool: well-known living actors, and musicians plus active groups. Page views decide the chart. */
 export async function fetchPeople(f: Fetch = fetch, limit = 600, minLinks = 35): Promise<Person[]> {
-  const actors = toPeople(await sparql(peopleQuery(ACTOR, minLinks, limit), f), "actors");
-  const solo = toPeople(await sparql(peopleQuery(MUSIC, minLinks, limit), f), "music");
-  const groups = toPeople(await sparql(groupsQuery(minLinks, Math.round(limit / 3)), f), "music");
+  const actors = toPeople(await sparql(peopleQuery(ACTOR, minLinks, limit), f));
+  const solo = toPeople(await sparql(peopleQuery(MUSIC, minLinks, limit), f));
+  const groups = toPeople(await sparql(groupsQuery(minLinks, Math.round(limit / 3)), f), true);
   const all = [...actors, ...solo, ...groups];
-  // Same name twice in one chart: keep the better-known one, and make slugs unique.
-  const out: Person[] = []; const used = new Set<string>();
+  // Each person once, in one chart; slugs unique within a chart.
+  const out: Person[] = []; const used = new Set<string>(); const ids = new Set<string>();
   for (const p of all.sort((a, b) => b.links - a.links)) {
-    if (out.some((o) => o.kind === p.kind && o.qid === p.qid)) continue;
+    if (ids.has(p.qid)) continue;
+    ids.add(p.qid);
     let slug = p.slug || p.qid.toLowerCase(); if (used.has(p.kind + slug)) slug = `${slug}-${p.qid.toLowerCase()}`;
     used.add(p.kind + slug); out.push({ ...p, slug });
   }
@@ -65,16 +91,19 @@ const ymd = (day: string) => day.replace(/-/g, "");
 export async function dailyViews(title: string, from: string, to: string, f: Fetch = fetch): Promise<{ day: string; views: number }[]> {
   const t = encodeURIComponent(title.replace(/ /g, "_"));
   const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${t}/daily/${ymd(from)}00/${ymd(to)}00`;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let last = 0;
+  for (let attempt = 0; attempt < 5; attempt++) {
     const res = await f(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
     if (res.status === 404) return [];
     if (res.ok) {
       const j = (await res.json()) as { items?: { timestamp: string; views: number }[] };
       return (j.items ?? []).map((i) => ({ day: `${i.timestamp.slice(0, 4)}-${i.timestamp.slice(4, 6)}-${i.timestamp.slice(6, 8)}`, views: i.views }));
     }
-    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    last = res.status;
+    const wait = Number(res.headers.get("retry-after")) * 1000 || (res.status === 429 ? 4000 : 1500) * (attempt + 1);
+    await new Promise((r) => setTimeout(r, wait));
   }
-  throw new Error(`Page views failed for ${title}`);
+  throw new Error(`Page views failed for ${title} (${last})`);
 }
 
 /** Run tasks with a small, polite concurrency limit. */
