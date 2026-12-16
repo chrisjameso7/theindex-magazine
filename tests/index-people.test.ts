@@ -63,3 +63,21 @@ test("each person gets one chart, from their short description", async () => {
   assert.equal(primaryKind(undefined), null);
   assert.equal(primaryKind("anything", true), "music");
 });
+
+test("most-read lists add current stars, classified like everyone else", async () => {
+  const { trendingPeople } = await import("../src/people/sources");
+  let sparqlBody = "";
+  const f = (async (u: string, init?: RequestInit) => {
+    if (u.includes("/pageviews/top/")) {
+      return new Response(JSON.stringify({ items: [{ articles: [{ article: "Main_Page" }, { article: "Special:Search" }, { article: "Bad_Bunny" }, { article: "Donald_Trump" }] }] }), { status: 200 });
+    }
+    sparqlBody = decodeURIComponent(String(init?.body).replace(/\+/g, " "));
+    return new Response(JSON.stringify({ results: { bindings: [
+      { p: { value: "http://www.wikidata.org/entity/Q20979" }, name: { value: "Bad Bunny" }, links: { value: "90" }, title: { value: "Bad Bunny" }, desc: { value: "Puerto Rican rapper and singer" }, group: { value: "person" } },
+    ] } }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const people = await trendingPeople(f);
+  assert.match(sparqlBody, /"Bad Bunny"@en/);
+  assert.doesNotMatch(sparqlBody, /Main Page|Special/);
+  assert.deepEqual(people.map((p) => [p.qid, p.kind, p.slug]), [["Q20979", "music", "bad-bunny"]]);
+});

@@ -69,11 +69,14 @@ function toPeople(rows: Record<string, { value: string }>[], group = false): Per
 }
 
 /** The candidate pool: well-known living actors, and musicians plus active groups. Page views decide the chart. */
-export async function fetchPeople(f: Fetch = fetch, limit = 2000, minLinks = 20): Promise<Person[]> {
+export async function fetchPeople(f: Fetch = fetch, limit = 600, minLinks = 35): Promise<Person[]> {
   const actors = toPeople(await sparql(peopleQuery(ACTOR, minLinks, limit), f));
   const solo = toPeople(await sparql(peopleQuery(MUSIC, minLinks, limit), f));
   const groups = toPeople(await sparql(groupsQuery(minLinks, Math.round(limit / 3)), f), true);
-  const all = [...actors, ...solo, ...groups];
+  // Plus anyone in Wikipedia's most-read lists lately, so new stars are never missed.
+  let trending: Person[] = [];
+  try { trending = await trendingPeople(f); } catch (e) { console.warn("Most-read lists skipped:", (e as Error).message.slice(0, 80)); }
+  const all = [...actors, ...solo, ...groups, ...trending];
   // Each person once, in one chart; slugs unique within a chart.
   const out: Person[] = []; const used = new Set<string>(); const ids = new Set<string>();
   for (const p of all.sort((a, b) => b.links - a.links)) {
@@ -86,6 +89,70 @@ export async function fetchPeople(f: Fetch = fetch, limit = 2000, minLinks = 20)
 }
 
 const ymd = (day: string) => day.replace(/-/g, "");
+
+const OCC_ALL = [...ACTOR, ...MUSIC];
+function resolveQuery(titles: string[]) {
+  const lit = titles.map((t) => JSON.stringify(t) + "@en").join(" ");
+  return `SELECT ?p ?name ?links ?title ?desc ?group WHERE {
+  VALUES ?title { ${lit} }
+  ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
+  ?p wikibase:sitelinks ?links.
+  {
+    ?p wdt:P31 wd:Q5.
+    FILTER EXISTS { VALUES ?occ { ${OCC_ALL.map((o) => "wd:" + o).join(" ")} } ?p wdt:P106 ?occ }
+    FILTER NOT EXISTS { ?p wdt:P570 [] }
+    FILTER NOT EXISTS { ?p wdt:P106 wd:Q82955 }
+    BIND("person" AS ?group)
+  } UNION {
+    VALUES ?type { ${GROUPS.map((o) => "wd:" + o).join(" ")} }
+    ?p wdt:P31 ?type.
+    FILTER NOT EXISTS { ?p wdt:P576 [] }
+    BIND("group" AS ?group)
+  }
+  ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
+  OPTIONAL { ?p schema:description ?desc. FILTER(LANG(?desc) = "en") }
+}`;
+}
+
+/** Titles in Wikipedia's top-1,000 most-read lists: the last two full months and the last 7 days. */
+export async function mostReadTitles(f: Fetch = fetch, today = new Date()): Promise<string[]> {
+  const urls: string[] = [];
+  const base = "https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access";
+  for (const back of [1, 2]) {
+    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - back, 1));
+    urls.push(`${base}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/all-days`);
+  }
+  for (let k = 1; k <= 7; k++) {
+    const d = new Date(today.getTime() - k * 86400000);
+    urls.push(`${base}/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}`);
+  }
+  const titles = new Set<string>();
+  for (const u of urls) {
+    const res = await f(u, { headers: { "User-Agent": UA, Accept: "application/json" } });
+    if (!res.ok) continue;
+    const j = (await res.json()) as { items?: { articles?: { article: string }[] }[] };
+    for (const a of j.items?.[0]?.articles ?? []) {
+      if (a.article === "Main_Page" || a.article.includes(":")) continue;
+      titles.add(a.article.replace(/_/g, " "));
+    }
+  }
+  return [...titles];
+}
+
+/** Living actors and musicians (and active bands) among the most-read articles. */
+export async function trendingPeople(f: Fetch = fetch): Promise<Person[]> {
+  const titles = await mostReadTitles(f);
+  const out: Person[] = [];
+  for (let i = 0; i < titles.length; i += 150) {
+    const rows = await sparql(resolveQuery(titles.slice(i, i + 150)), f, 3, 2);
+    for (const r of rows) {
+      const kind = primaryKind(r.desc?.value, r.group?.value === "group");
+      if (!kind) continue;
+      out.push({ qid: qid(r.p.value), kind, name: r.name.value, slug: slugify(r.name.value), title: r.title.value, links: Number(r.links.value) });
+    }
+  }
+  return out;
+}
 
 /** Daily English Wikipedia views (people, not bots) for one article. Returns [] if the article has no data. */
 export async function dailyViews(title: string, from: string, to: string, f: Fetch = fetch): Promise<{ day: string; views: number }[]> {
