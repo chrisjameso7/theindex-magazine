@@ -51,7 +51,13 @@ export default async function PersonPage({ params }: { params: Promise<{ kind: s
 
   return (
     <main id="main-content" className="wrap ix-page">
-      <header className="page-head ix-head">
+      <header className="page-head ix-head ix-person-head">
+        {p.image_url && (
+          <figure className="ix-photo">
+            <img src={p.image_url} alt={p.name} referrerPolicy="no-referrer" />
+            {p.image_credit && <figcaption>Photo: <a href={p.image_page ?? "#"} rel="noopener">{p.image_credit}</a>, via Wikimedia Commons</figcaption>}
+          </figure>
+        )}
         <div>
           <span className="kicker kicker--ink">The Index · {label}</span>
           <h1>{p.name}</h1>

@@ -9,7 +9,7 @@
  */
 import pg from "pg";
 import { addMonths, daysInMonth, KINDS, monthOf, rankMonth, type MonthRow } from "../src/people/core";
-import { dailyViews, fetchPeople, pool, type Person } from "../src/people/sources";
+import { dailyViews, fetchPeople, fetchPhotos, pool, type Person } from "../src/people/sources";
 
 const url = (process.env.GRID_DATABASE_URL || process.env.CALL_IT_DATABASE_URL)?.trim();
 if (!url) { console.error("Database URL is not set."); process.exit(1); }
@@ -42,6 +42,29 @@ try {
         );
       }
       await db.query("COMMIT");
+    }
+  }
+
+  // 1b. Photos (Wikimedia Commons, free licences, with credits). Columns are added here if missing.
+  await db.query(`ALTER TABLE lumiere_index.idx_people
+    ADD COLUMN IF NOT EXISTS image_url text, ADD COLUMN IF NOT EXISTS image_credit text, ADD COLUMN IF NOT EXISTS image_page text,
+    ADD COLUMN IF NOT EXISTS image_checked_at timestamptz`);
+  if (!fixture) {
+    const { rows: need } = await db.query<{ qid: string }>(`SELECT DISTINCT qid FROM lumiere_index.idx_people
+      WHERE active AND (image_checked_at IS NULL OR image_checked_at < now() - interval '7 days')`);
+    if (need.length) {
+      try {
+        const photos = await fetchPhotos(need.map((r) => r.qid));
+        const byQid = new Map(photos.map((p) => [p.qid, p]));
+        const ids = need.map((r) => r.qid);
+        await db.query(
+          `UPDATE lumiere_index.idx_people p SET image_url = x.u, image_credit = x.c, image_page = x.g, image_checked_at = now()
+           FROM unnest($1::text[], $2::text[], $3::text[], $4::text[]) AS x(q, u, c, g) WHERE p.qid = x.q`,
+          [ids, ids.map((q) => byQid.get(q)?.url ?? null), ids.map((q) => byQid.get(q)?.credit ?? null), ids.map((q) => byQid.get(q)?.page ?? null)]);
+        console.log(`Photos: ${photos.length} of ${need.length} people have a freely licensed photo.`);
+      } catch (e) {
+        console.warn("Photos skipped this run:", (e as Error).message.slice(0, 100));
+      }
     }
   }
 

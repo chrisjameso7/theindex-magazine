@@ -23,7 +23,7 @@ export default async function TheIndex({ searchParams }: { searchParams: Promise
   ]);
   const mine = voter && current ? (await myVotes(voter.id))[kind] : [];
   const rows = board.rows.map((r) => ({
-    qid: r.qid, name: r.name, slug: r.slug, rank: r.rank, votes: r.votes,
+    qid: r.qid, name: r.name, slug: r.slug, rank: r.rank, votes: r.votes, image: r.image,
     perDay: r.views / Math.max(1, r.days),
     change: r.prevDays > 0 && r.prevViews > 0 ? Math.round(((r.views / r.days - r.prevViews / r.prevDays) / (r.prevViews / r.prevDays)) * 100) : null,
   }));
@@ -73,7 +73,7 @@ export default async function TheIndex({ searchParams }: { searchParams: Promise
           <li><b>Fan vote.</b> Each reader can back up to three people a month in each chart. The percentage is the share of voters who backed them. There are no downvotes.</li>
           <li><b>Every month starts fresh.</b> Past months stay in the archive, so you can see who rose and who faded.</li>
         </ol>
-        <p className="grid-small">Page views come from the Wikimedia Foundation’s public statistics. We count people, not bots.</p>
+        <p className="grid-small">Page views come from the Wikimedia Foundation’s public statistics. We count people, not bots. Photos come from Wikimedia Commons under free licences; each person’s page credits the photographer.</p>
         {voter && (
           <form action="/api/index/signout" method="post" className="grid-small">
             Signed in as {voter.email}. <button className="ix-linkbtn">Sign out</button>

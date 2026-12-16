@@ -15,7 +15,7 @@ const secret = () => {
 };
 export const currentMonth = () => monthOf(nyDay());
 
-export type ChartRow = { qid: string; name: string; slug: string; rank: number; views: number; days: number; prevViews: number; prevDays: number; votes: number };
+export type ChartRow = { qid: string; name: string; slug: string; rank: number; views: number; days: number; prevViews: number; prevDays: number; votes: number; image: string | null };
 
 /** The newest month that has a chart, or null if nothing has been built yet. */
 export async function latestMonth(): Promise<string | null> {
@@ -32,21 +32,22 @@ export async function chartMonths(): Promise<string[]> {
 export async function chart(month: string, kind: Kind, limit = 100): Promise<{ rows: ChartRow[]; voters: number }> {
   if (!isMonth(month) || !isKind(kind)) return { rows: [], voters: 0 };
   try {
-    const rows = await q<{ qid: string; name: string; slug: string; rank: number; views: number; days: number; prev_views: number; prev_days: number; votes: number }>(sql`
-      SELECT m.qid, p.name, p.slug, m.rank, m.views, m.days, m.prev_views, m.prev_days,
+    const rows = await q<{ qid: string; name: string; slug: string; rank: number; views: number; days: number; prev_views: number; prev_days: number; votes: number; image_url: string | null }>(sql`
+      SELECT m.qid, p.name, p.slug, m.rank, m.views, m.days, m.prev_views, m.prev_days, p.image_url,
         (SELECT count(*)::int FROM lumiere_index.idx_votes v WHERE v.month = m.month AND v.kind = m.kind AND v.qid = m.qid) AS votes
       FROM lumiere_index.idx_month m JOIN lumiere_index.idx_people p ON p.kind = m.kind AND p.qid = m.qid
       WHERE m.month = ${month} AND m.kind = ${kind} AND m.rank <= ${limit}
       ORDER BY m.rank`);
     const v = await q<{ n: number }>(sql`SELECT count(DISTINCT voter_id)::int AS n FROM lumiere_index.idx_votes WHERE month = ${month} AND kind = ${kind}`);
-    return { rows: rows.map((r) => ({ qid: r.qid, name: r.name, slug: r.slug, rank: r.rank, views: r.views, days: r.days, prevViews: r.prev_views, prevDays: r.prev_days, votes: r.votes })), voters: v[0]?.n ?? 0 };
+    return { rows: rows.map((r) => ({ qid: r.qid, name: r.name, slug: r.slug, rank: r.rank, views: r.views, days: r.days, prevViews: r.prev_views, prevDays: r.prev_days, votes: r.votes, image: r.image_url ?? null })), voters: v[0]?.n ?? 0 };
   } catch { return { rows: [], voters: 0 }; }
 }
 
 export async function person(kind: Kind, slug: string) {
   if (!isKind(kind) || !/^[a-z0-9-]{1,120}$/.test(slug)) return null;
   try {
-    const p = await q<{ qid: string; name: string; title: string }>(sql`SELECT qid, name, title FROM lumiere_index.idx_people WHERE kind = ${kind} AND slug = ${slug}`);
+    const p = await q<{ qid: string; name: string; title: string; image_url: string | null; image_credit: string | null; image_page: string | null }>(sql`
+      SELECT qid, name, title, image_url, image_credit, image_page FROM lumiere_index.idx_people WHERE kind = ${kind} AND slug = ${slug}`);
     if (!p[0]) return null;
     const { qid } = p[0];
     const days = await q<{ day: string; views: number }>(sql`SELECT to_char(day, 'YYYY-MM-DD') AS day, views FROM lumiere_index.idx_views

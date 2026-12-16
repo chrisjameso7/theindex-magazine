@@ -181,3 +181,49 @@ export async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>
   }));
   return out;
 }
+
+
+export type Photo = { qid: string; url: string; credit: string; page: string };
+const COMMONS = "https://commons.wikimedia.org/w/api.php";
+const strip = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
+
+/**
+ * A freely licensed photo for each person, from Wikimedia Commons (Wikidata's main image),
+ * with the credit line its licence asks for. People without one are simply skipped.
+ */
+export async function fetchPhotos(qids: string[], f: Fetch = fetch, width = 360): Promise<Photo[]> {
+  const files = new Map<string, string>(); // file name -> qid
+  for (let i = 0; i < qids.length; i += 200) {
+    const rows = await sparql(`SELECT ?p ?img WHERE { VALUES ?p { ${qids.slice(i, i + 200).map((q) => "wd:" + q).join(" ")} } ?p wdt:P18 ?img. }`, f, 3, 2);
+    for (const r of rows) {
+      const name = decodeURIComponent(r.img.value.slice(r.img.value.lastIndexOf("/") + 1)).replace(/_/g, " ");
+      const id = qid(r.p.value);
+      if (![...files.values()].includes(id)) files.set(name, id);
+    }
+  }
+  const out: Photo[] = [];
+  const names = [...files.keys()];
+  for (let i = 0; i < names.length; i += 50) {
+    const chunk = names.slice(i, i + 50);
+    const url = `${COMMONS}?action=query&format=json&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=${width}&titles=${encodeURIComponent(chunk.map((n) => "File:" + n).join("|"))}`;
+    const res = await f(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+    if (!res.ok) continue;
+    const j = (await res.json()) as { query?: { normalized?: { from: string; to: string }[]; pages?: Record<string, { title: string; imageinfo?: { thumburl?: string; descriptionurl?: string; extmetadata?: Record<string, { value: string }> }[] }> } };
+    const back = new Map((j.query?.normalized ?? []).map((n) => [n.to, n.from]));
+    for (const pg of Object.values(j.query?.pages ?? {})) {
+      const info = pg.imageinfo?.[0];
+      if (!info?.thumburl) continue;
+      const md = info.extmetadata ?? {};
+      const licence = md.LicenseShortName?.value ?? "";
+      // Only free licences: CC0, public domain, CC BY, CC BY-SA. Anything else is skipped.
+      if (!/^(cc0|public domain|pd|cc by(-sa)?( \d\.\d)?)/i.test(licence)) continue;
+      const artist = strip(md.Artist?.value ?? "") || "Unknown photographer";
+      const fileName = (back.get(pg.title) ?? pg.title).replace(/^File:/, "");
+      const id = files.get(fileName) ?? files.get(pg.title.replace(/^File:/, ""));
+      if (!id) continue;
+      out.push({ qid: id, url: info.thumburl, credit: `${artist.slice(0, 80)} / ${licence}`, page: info.descriptionurl ?? `https://commons.wikimedia.org/wiki/${encodeURIComponent(pg.title)}` });
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return out;
+}

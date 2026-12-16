@@ -200,7 +200,8 @@ export default async function Home() {
               ? indexTop.map((r) => (
                   <li key={r.qid}>
                     <span className="rank">{String(r.rank).padStart(2, "0")}</span>
-                    <span className="rank-name">
+                    <span className="rank-name ix-home-name">
+                      {r.image && <img className="ix-home-face" src={r.image} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                       <Link href={`/the-index/actors/${r.slug}`}><b>{r.name}</b></Link>
                     </span>
                   </li>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { changeLabel, compact, VOTES_PER_CHART, type Kind } from "@/people/core";
 
-export type BoardRow = { qid: string; name: string; slug: string; rank: number; perDay: number; change: number | null; votes: number };
+export type BoardRow = { qid: string; name: string; slug: string; rank: number; perDay: number; change: number | null; votes: number; image: string | null };
 
 export function SignInForm({ compactForm = false }: { compactForm?: boolean }) {
   const [email, setEmail] = useState("");
@@ -75,7 +75,12 @@ export default function IndexBoard({ kind, rows, voters, mine, signedIn, current
           return (
             <li key={r.qid} className={`ix-row${isBacked ? " is-backed" : ""}`}>
               <span className="ix-rank">{r.rank}</span>
-              <Link className="ix-name" href={`/the-index/${kind}/${r.slug}`}>{r.name}</Link>
+              <Link className="ix-name" href={`/the-index/${kind}/${r.slug}`}>
+                <span className="ix-face" aria-hidden>
+                  {r.image ? <img src={r.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span>{r.name.slice(0, 1)}</span>}
+                </span>
+                <span>{r.name}</span>
+              </Link>
               <span className="ix-stat"><b>{compact(r.perDay)}</b><small>a day</small></span>
               <span className={`ix-change${r.change == null ? "" : r.change > 0 ? " is-up" : r.change < 0 ? " is-down" : ""}`}>{changeLabel(r.change)}</span>
               <span className="ix-fans"><b>{share}%</b><small>fans</small></span>

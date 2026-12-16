@@ -81,3 +81,19 @@ test("most-read lists add current stars, classified like everyone else", async (
   assert.doesNotMatch(sparqlBody, /Main Page|Special/);
   assert.deepEqual(people.map((p) => [p.qid, p.kind, p.slug]), [["Q20979", "music", "bad-bunny"]]);
 });
+
+test("photos: free licences only, with a credit line", async () => {
+  const { fetchPhotos } = await import("../src/people/sources");
+  const f = (async (u: string) => {
+    if (u.includes("query.wikidata.org")) return new Response(JSON.stringify({ results: { bindings: [
+      { p: { value: "http://www.wikidata.org/entity/Q1" }, img: { value: "http://commons.wikimedia.org/wiki/Special:FilePath/Free%20one.jpg" } },
+      { p: { value: "http://www.wikidata.org/entity/Q2" }, img: { value: "http://commons.wikimedia.org/wiki/Special:FilePath/Not_free.jpg" } },
+    ] } }), { status: 200 });
+    return new Response(JSON.stringify({ query: { pages: {
+      "1": { title: "File:Free one.jpg", imageinfo: [{ thumburl: "https://upload.wikimedia.org/a/360px-Free_one.jpg", descriptionurl: "https://commons.wikimedia.org/wiki/File:Free_one.jpg", extmetadata: { Artist: { value: "<a href='x'>Jane Doe</a>" }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] },
+      "2": { title: "File:Not free.jpg", imageinfo: [{ thumburl: "https://upload.wikimedia.org/b.jpg", extmetadata: { LicenseShortName: { value: "Fair use" } } }] },
+    } } }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const photos = await fetchPhotos(["Q1", "Q2"], f);
+  assert.deepEqual(photos, [{ qid: "Q1", url: "https://upload.wikimedia.org/a/360px-Free_one.jpg", credit: "Jane Doe / CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Free_one.jpg" }]);
+});
