@@ -8,6 +8,7 @@ import * as migration_20261127_010513_index_page from './20261127_010513_index_p
 import * as migration_20261201_003603_call_it from './20261201_003603_call_it';
 import * as migration_20261201_074213_call_it_scenes from './20261201_074213_call_it_scenes';
 import * as migration_20261209_140000_the_grid from './20261209_140000_the_grid';
+import * as migration_20261216_120000_the_index_people from './20261216_120000_the_index_people';
 
 export const migrations = [
   {
@@ -59,5 +60,10 @@ export const migrations = [
     up: migration_20261209_140000_the_grid.up,
     down: migration_20261209_140000_the_grid.down,
     name: '20261209_140000_the_grid'
+  },
+  {
+    up: migration_20261216_120000_the_index_people.up,
+    down: migration_20261216_120000_the_index_people.down,
+    name: '20261216_120000_the_index_people'
   },
 ];

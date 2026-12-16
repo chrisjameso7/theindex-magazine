@@ -1,107 +1,85 @@
 import Link from "next/link";
-import NewsletterSignup from "@/components/NewsletterSignup";
-import { getCMS } from "@/lib/cms";
-import { callItScenes } from "@/cms/collections/call-it";
+import IndexBoard from "@/components/IndexBoard";
+import { isKind, isMonth, KINDS, monthLabel, type Kind } from "@/people/core";
+import { chart, chartMonths, currentMonth, currentVoter, latestMonth, myVotes } from "@/people/data";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "The Index: call who’s next",
-  description:
-    "Pick the artists you think are about to blow up. We track their real growth, and whoever calls it first tops the board.",
+  title: "The Index: who’s biggest this month",
+  description: "The actors and musicians getting the most attention this month, ranked from real data, with a fan vote for who had the best month.",
   alternates: { canonical: "/the-index" },
 };
 
-async function trackedArtists() {
-  try {
-    const cms = await getCMS();
-    const res = await cms.find({
-      collection: "artists",
-      user: null,
-      overrideAccess: false,
-      depth: 0,
-      limit: 300,
-      sort: "name",
-      select: { name: true, scene: true },
-    });
-    return res.docs;
-  } catch {
-    return [];
-  }
-}
+export default async function TheIndex({ searchParams }: { searchParams: Promise<{ kind?: string; month?: string; signedin?: string }> }) {
+  const sp = await searchParams;
+  const kind: Kind = isKind(sp.kind) ? sp.kind : "actors";
+  const latest = await latestMonth();
+  const month = sp.month && isMonth(sp.month) ? sp.month : latest;
+  const current = month === currentMonth();
+  const [board, months, voter] = await Promise.all([
+    month ? chart(month, kind) : Promise.resolve({ rows: [], voters: 0 }),
+    chartMonths(),
+    currentVoter(),
+  ]);
+  const mine = voter && current ? (await myVotes(voter.id))[kind] : [];
+  const rows = board.rows.map((r) => ({
+    qid: r.qid, name: r.name, slug: r.slug, rank: r.rank, votes: r.votes,
+    perDay: r.views / Math.max(1, r.days),
+    change: r.prevDays > 0 && r.prevViews > 0 ? Math.round(((r.views / r.days - r.prevViews / r.prevDays) / (r.prevViews / r.prevDays)) * 100) : null,
+  }));
+  const q = (k: Kind, m?: string | null) => `/the-index?kind=${k}${m && m !== latest ? `&month=${m}` : ""}`;
 
-const steps = [
-  {
-    title: "Pick five",
-    body: "Each week, choose five artists from the board you think are about to blow up. Picks lock on Thursday.",
-  },
-  {
-    title: "We track the numbers",
-    body: "Every day we record each artist’s YouTube views, Wikipedia searches and Last.fm listeners. A small artist doubling counts the same as a big one doubling.",
-  },
-  {
-    title: "Early calls score more",
-    body: "Your picks score on how fast they grew that week. Pick someone while they’re small and their points count up to double.",
-  },
-];
-
-export default async function TheIndexPage() {
-  const artists = await trackedArtists();
-  const scenes = callItScenes.map((s) => ({ key: s.value, label: s.label }));
   return (
-    <main id="main-content" className="wrap">
-      <header className="page-head">
+    <main id="main-content" className="wrap ix-page">
+      <header className="page-head ix-head">
         <div>
-          <span className="kicker kicker--ink">Opening in December</span>
-          <h1>
-            The <i className="signal-text">Index</i>
-          </h1>
-          <p>
-            Call who’s next before everyone else does. Pick the artists you think are about to blow up, we track
-            their real growth, and whoever called it first tops the board.
-          </p>
+          <span className="kicker kicker--ink">{month ? monthLabel(month) : "The Index"}{current ? " · updated daily" : ""}</span>
+          <h1>Who’s <i className="signal-text">biggest</i> right now</h1>
+          <p>The actors and musicians getting the most attention this month, ranked by how many people look them up each day. Then you vote on who actually had the best month.</p>
         </div>
       </header>
 
-      <ol className="call-steps">
-        {steps.map((s, i) => (
-          <li key={s.title}>
-            <span className="rank">{String(i + 1).padStart(2, "0")}</span>
-            <span>
-              <b>{s.title}</b>
-              <span>{s.body}</span>
-            </span>
-          </li>
+      {sp.signedin && voter && <p className="ix-flash">You’re signed in as {voter.email}. Cast your votes below.</p>}
+
+      <nav className="ix-tabs" aria-label="Charts">
+        {KINDS.map((k) => (
+          <Link key={k.key} href={q(k.key, month)} className={k.key === kind ? "is-on" : ""} aria-current={k.key === kind ? "page" : undefined}>{k.label}</Link>
         ))}
-      </ol>
+        {months.length > 1 && (
+          <span className="ix-months">
+            {months.slice(0, 6).map((m) => (
+              <Link key={m} href={q(kind, m)} className={m === month ? "is-on" : ""}>{monthLabel(m).replace(/ \d{4}$/, "")}</Link>
+            ))}
+          </span>
+        )}
+      </nav>
 
-      <NewsletterSignup />
-
-      {artists.length > 0 && (
-        <section className="call-board" aria-labelledby="board-title">
-          <h2 id="board-title">
-            Already tracking <i>{artists.length} artists.</i>
-          </h2>
-          <p>We’re building up their numbers now, so the board has real history on day one.</p>
-          {scenes.map((scene) => {
-            const names = artists.filter((a) => a.scene === scene.key);
-            if (!names.length) return null;
-            return (
-              <div key={scene.key} className="call-scene">
-                <span className="kicker kicker--ink">{scene.label}</span>
-                <p>{names.map((a) => a.name).join(" · ")}</p>
-              </div>
-            );
-          })}
-        </section>
+      {rows.length === 0 ? (
+        <section className="grid-soon"><h2>The first chart lands <i>soon.</i></h2><p>We’re counting this month’s attention for the biggest names in film, TV and music.</p></section>
+      ) : (
+        <>
+          <div className="ix-legend" aria-hidden>
+            <span>#</span><span>Name</span><span>Attention</span><span>vs last month</span><span>Fan vote</span>
+          </div>
+          <IndexBoard kind={kind} rows={rows} voters={board.voters} mine={mine} signedIn={!!voter} current={current} />
+          {!current && month && <p className="grid-small">Voting for {monthLabel(month)} is closed. <Link href={q(kind)}>See this month</Link>.</p>}
+        </>
       )}
 
-      <section className="tip-banner" aria-labelledby="tip-title">
-        <h2 id="tip-title">
-          Someone missing? <i>Put us on.</i>
-        </h2>
-        <Link className="pill pill--signal" href="/put-us-on">
-          Suggest an artist
-        </Link>
+      <section className="grid-how ix-how" aria-labelledby="ix-how-title">
+        <h2 id="ix-how-title">How The Index works</h2>
+        <ol>
+          <li><b>Attention.</b> We count how many times people read each person’s English Wikipedia page every day, and rank by the daily average for the month so far. The arrow compares it with last month.</li>
+          <li><b>Fan vote.</b> Each reader can back up to three people a month in each chart. The percentage is the share of voters who backed them. There are no downvotes.</li>
+          <li><b>Every month starts fresh.</b> Past months stay in the archive, so you can see who rose and who faded.</li>
+        </ol>
+        <p className="grid-small">Page views come from the Wikimedia Foundation’s public statistics. We count people, not bots.</p>
+        {voter && (
+          <form action="/api/index/signout" method="post" className="grid-small">
+            Signed in as {voter.email}. <button className="ix-linkbtn">Sign out</button>
+          </form>
+        )}
+        <p className="grid-small">Want a daily game too? <Link href="/grid">Play today’s Grid</Link>.</p>
       </section>
     </main>
   );

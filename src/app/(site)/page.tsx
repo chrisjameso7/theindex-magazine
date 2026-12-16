@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { monthLabel } from "@/people/core";
+import { chart, latestMonth } from "@/people/data";
 import { getSection, storyList, type PublicStory } from "@/lib/publication";
 import { formatDate, getDiscoveries } from "@/lib/the-index";
 import StoryCard, { StoryDate, TakeRow, storyMeta } from "@/components/StoryCard";
@@ -17,6 +19,8 @@ async function bySection(slug: string, limit: number) {
 }
 
 export default async function Home() {
+  const indexMonth = await latestMonth();
+  const indexTop = indexMonth ? (await chart(indexMonth, "actors", 5)).rows : [];
   const [latest, featured, discover, personal, takes, called] =
     await Promise.all([
       storyList({ limit: 12 }),
@@ -177,28 +181,36 @@ export default async function Home() {
         <section className="index-teaser" aria-labelledby="index-title">
           <div className="index-teaser-copy">
             <span className="kicker kicker--ink">
-              The Grid · A new movie puzzle every day
+              The Index · {indexMonth ? monthLabel(indexMonth) : "Updated daily"}
             </span>
             <h2 id="index-title">
-              Nine squares. <i>How rare are your picks?</i>
+              Who’s biggest <i>right now?</i>
             </h2>
             <p>
-              Name a film that fits both clues: the star, the director or the
-              decade. The fewer players who pick the same film, the better you score.
+              The actors and musicians getting the most attention this month,
+              ranked from real data. Then you vote on who had the best month.
             </p>
-            <Link className="pill pill--ink" href="/grid">
-              Play today’s grid
+            <Link className="pill pill--ink" href="/the-index">
+              See the full chart and vote
             </Link>
+            <p className="grid-small">Or play today’s <Link href="/grid">movie Grid</Link>.</p>
           </div>
           <ol className="rank-list">
-              {["Pick a square", "Name a film that fits", "Go rare, then share"].map((step, i) => (
-                <li key={step}>
-                  <span className="rank">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="rank-name">
-                    <b>{step}</b>
-                  </span>
-                </li>
-              ))}
+            {indexTop.length > 0
+              ? indexTop.map((r) => (
+                  <li key={r.qid}>
+                    <span className="rank">{String(r.rank).padStart(2, "0")}</span>
+                    <span className="rank-name">
+                      <Link href={`/the-index/actors/${r.slug}`}><b>{r.name}</b></Link>
+                    </span>
+                  </li>
+                ))
+              : ["Attention, ranked daily", "Back up to three a month", "See who rose and faded"].map((step, i) => (
+                  <li key={step}>
+                    <span className="rank">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="rank-name"><b>{step}</b></span>
+                  </li>
+                ))}
           </ol>
         </section>
 
