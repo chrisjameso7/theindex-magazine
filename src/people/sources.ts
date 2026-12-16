@@ -69,7 +69,7 @@ function toPeople(rows: Record<string, { value: string }>[], group = false): Per
 }
 
 /** The candidate pool: well-known living actors, and musicians plus active groups. Page views decide the chart. */
-export async function fetchPeople(f: Fetch = fetch, limit = 600, minLinks = 35): Promise<Person[]> {
+export async function fetchPeople(f: Fetch = fetch, limit = 2000, minLinks = 20): Promise<Person[]> {
   const actors = toPeople(await sparql(peopleQuery(ACTOR, minLinks, limit), f));
   const solo = toPeople(await sparql(peopleQuery(MUSIC, minLinks, limit), f));
   const groups = toPeople(await sparql(groupsQuery(minLinks, Math.round(limit / 3)), f), true);
