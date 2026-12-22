@@ -1,0 +1,31 @@
+name: The Index daily refresh
+
+on:
+  schedule:
+    - cron: "23 6 * * *" # 06:23 UTC daily, after Wikipedia publishes yesterday's views
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: index-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Update tracked people, page views and charts
+        run: npx tsx scripts/index-refresh.mts
+        env:
+          GRID_DATABASE_URL: ${{ secrets.CALL_IT_DATABASE_URL }}
+          # Manual runs also refresh who is tracked; scheduled runs do it on Mondays.
+          INDEX_REFRESH_PEOPLE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
