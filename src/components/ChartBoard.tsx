@@ -80,7 +80,7 @@ export default function ChartBoard({ kind, rows, voters, mine, signedIn, current
             <li key={r.key} className={`ch-row${isBacked ? " is-backed" : ""}${r.rank === 1 ? " is-top" : ""}`}>
               <span className="ch-pos">
                 <span className="ch-rank">{r.rank}</span>
-                <span className={`ch-move is-${mv.tone}`} aria-label={mv.tone === "up" ? `Up ${r.lastWeek! - r.rank}` : mv.tone === "down" ? `Down ${r.rank - r.lastWeek!}` : mv.label}>{mv.label}</span>
+                <span className={`mv is-${mv.tone}`} aria-label={mv.tone === "up" ? `Up ${r.lastWeek! - r.rank}` : mv.tone === "down" ? `Down ${r.rank - r.lastWeek!}` : mv.label}>{mv.label}</span>
               </span>
               <div className="ch-title">
                 <span className={people ? "ch-face" : "ch-poster"}>
@@ -92,7 +92,7 @@ export default function ChartBoard({ kind, rows, voters, mine, signedIn, current
                 <Link className="ch-words" href={`/charts/${kind}/${r.slug}`}>
                   <b>{r.name}</b>
                   {r.subtitle && <small>{r.subtitle}</small>}
-                  {share > 0 && <small className="ch-fans">{share}% of voters back this</small>}
+                  {share > 0 && <small className="ch-fans">Backed by {share}% of voters</small>}
                 </Link>
               </div>
               <span className="ch-num" data-label="Last">{r.lastWeek ?? "–"}</span>

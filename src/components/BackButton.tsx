@@ -23,7 +23,7 @@ export default function BackButton({ kind, itemKey, name, backed: initial, signe
   }
   return (
     <div className="bb">
-      <button type="button" className={`pill bb-btn${backed ? " is-on" : ""}`} onClick={vote} disabled={busy} aria-pressed={backed}>
+      <button type="button" className={`btn bb-btn${backed ? " is-on" : ""}`} onClick={vote} disabled={busy} aria-pressed={backed}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill={backed ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" /></svg>
         <span>{backed ? "Backed" : "Back this"}</span>
       </button>

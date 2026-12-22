@@ -22,7 +22,7 @@ export function TrailerButton({ videoKey, title, variant = "pill" }: { videoKey:
     <>
       <button
         type="button"
-        className={variant === "icon" ? "tr-icon" : variant === "ghost" ? "pill tr-ghost" : "pill tr-pill"}
+        className={variant === "icon" ? "tr-icon" : variant === "ghost" ? "btn" : "btn btn--primary"}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
         aria-label={`Play the trailer for ${title}`}
       >

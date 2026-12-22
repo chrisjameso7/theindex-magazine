@@ -37,7 +37,7 @@ export default function SiteHeader() {
           ))}
         </nav>
         <div className="header-actions">
-          <Link className="pill pill--signal" href="/grid">
+          <Link className="btn" href="/grid">
             Play the Grid
           </Link>
           <button

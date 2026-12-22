@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ChartBoard from "@/components/ChartBoard";
-import { TrailerButton } from "@/components/Trailer";
+import Feature, { featureOf } from "@/components/Feature";
 import { isKind, isWeek, kindInfo, KINDS, PEOPLE_KINDS, weekLabel } from "@/people/core";
 import { chartWeeks, currentVoter, latestWeek, myVotes, weekChart } from "@/people/data";
 
@@ -36,25 +36,6 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
 
   return (
     <main id="main-content" className="ch-page">
-      {top && (
-        <section className={`ch-banner${top.media.backdrop ? "" : " is-cover"}`} aria-label={`Number 1: ${top.name}`}>
-          <div className="ch-banner-bg" aria-hidden>
-            {top.media.backdrop ? <img src={top.media.backdrop} alt="" referrerPolicy="no-referrer" /> : top.image ? <img className="is-blur" src={top.image} alt="" referrerPolicy="no-referrer" /> : null}
-          </div>
-          <div className="wrap ch-banner-inner">
-            {top.image && <img className={`ch-banner-art${people ? " is-person" : ""}`} src={top.image} alt="" referrerPolicy="no-referrer" />}
-            <div>
-              <span className="hero-label">No. 1 {k.noun} {current ? "this week" : `· week of ${weekLabel(week!)}`}{top.weeks > 1 ? ` · ${top.weeks} weeks on chart` : ""}</span>
-              <h2><Link href={`/charts/${kind}/${top.slug}`}>{top.name}</Link></h2>
-              {top.subtitle && <p className="hero-sub">{top.subtitle}</p>}
-              <div className="hero-actions">
-                {top.media.trailer && <TrailerButton videoKey={top.media.trailer} title={top.name} />}
-                <Link className="pill tr-ghost" href={`/charts/${kind}/${top.slug}`}>Details</Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
       <div className="wrap">
       <nav className="ch-tabs" aria-label="Charts">
         {KINDS.map((x) => (
@@ -62,9 +43,8 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
         ))}
       </nav>
       <header className="ch-head">
-        <span className="kicker kicker--ink">The Index · {k.label} {k.size}</span>
-        <h1>The {k.label} chart</h1>
-        <p>{week ? <>Week of {weekLabel(week)}. </> : null}The {k.size} biggest {k.noun}s of the week, ranked from {k.source}. {current ? "This week’s chart updates every morning until Sunday." : "This is a past week; it no longer changes."}</p>
+        <h1>{k.label} <span className="ch-size">Top {k.size}</span></h1>
+        <p>{week ? <>{weekLabel(week)}. </> : null}Ranked from {k.source}. {current ? "Updates every morning until Sunday." : "Final chart for this week."}</p>
         {week && (
           <p className="ch-weeknav">
             {older ? <Link href={`/charts/${kind}?week=${older}`}>← Week before</Link> : <span />}
@@ -72,6 +52,7 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
           </p>
         )}
       </header>
+      {top && current && <Feature item={featureOf(kind, top, `No. 1 this week${top.weeks > 1 ? `, ${top.weeks} weeks on the chart` : ""}`)} />}
       {rows.length > 0 ? (
         <ChartBoard kind={kind} rows={rows.map((r) => ({ ...r, trailer: r.media.trailer ?? null }))} voters={voters} mine={mine} signedIn={!!voter} current={current} people={people} />
       ) : (

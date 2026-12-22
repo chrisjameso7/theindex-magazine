@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import BackButton from "@/components/BackButton";
 import PosterCard from "@/components/PosterCard";
 import Rail from "@/components/Rail";
-import { TrailerButton, TrailerInline } from "@/components/Trailer";
+import { TrailerButton } from "@/components/Trailer";
 import { compact, isKind, kindInfo, movement, PEOPLE_KINDS, weekLabel } from "@/people/core";
 import { currentVoter, item, myVotes, weekChart } from "@/people/data";
 
@@ -34,12 +34,12 @@ function Spark({ days }: { days: { day: string; views: number }[] }) {
   const peak = days.reduce((a, b) => (b.views > a.views ? b : a));
   return (
     <figure className="it-graph">
-      <figcaption><b>Buzz</b> Daily Wikipedia readers, last {days.length} days. Peak {compact(peak.views)} on {new Date(peak.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}.</figcaption>
+      <figcaption><b>Wikipedia readers</b> Daily, last {days.length} days. Peak {compact(peak.views)} on {new Date(peak.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}.</figcaption>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Daily Wikipedia readers over ${days.length} days, peaking at ${compact(peak.views)}`}>
-        <defs><linearGradient id="buzz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--signal)" stopOpacity=".45" /><stop offset="1" stopColor="var(--signal)" stopOpacity="0" /></linearGradient></defs>
+        <defs><linearGradient id="buzz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ececec" stopOpacity=".12" /><stop offset="1" stopColor="#ececec" stopOpacity=".12" /></linearGradient></defs>
         <path d={area} fill="url(#buzz)" />
-        <path d={line} fill="none" stroke="var(--signal)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        <circle cx={x(days.indexOf(peak))} cy={y(peak.views)} r="5" fill="var(--paper)" stroke="var(--signal)" strokeWidth="2" />
+        <path d={line} fill="none" stroke="#ececec" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <circle cx={x(days.indexOf(peak))} cy={y(peak.views)} r="5" fill="var(--signal)" stroke="none" />
       </svg>
     </figure>
   );
@@ -58,9 +58,9 @@ function Run({ weeks, size }: { weeks: { week: string; rank: number }[]; size: n
     <figure className="it-graph">
       <figcaption><b>Chart run</b> Last {pts.length} weeks. Top is number 1, bottom is number {floor}.</figcaption>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Weekly chart positions: ${pts.map((p) => p.rank).join(", ")}`}>
-        <line x1={pad} x2={w - pad} y1={y(1)} y2={y(1)} stroke="rgba(243,239,231,.2)" strokeDasharray="4 4" />
-        <path d={line} fill="none" stroke="var(--gold)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-        {pts.map((p, i) => <circle key={p.week} cx={x(i)} cy={y(p.rank)} r="4.5" fill={p.rank === 1 ? "var(--gold)" : "var(--paper)"} stroke="var(--gold)" strokeWidth="2" />)}
+        <line x1={pad} x2={w - pad} y1={y(1)} y2={y(1)} stroke="#333" strokeDasharray="4 4" />
+        <path d={line} fill="none" stroke="#ececec" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        {pts.map((p, i) => <circle key={p.week} cx={x(i)} cy={y(p.rank)} r="4.5" fill={p.rank === 1 ? "var(--signal)" : "var(--paper)"} stroke="#ececec" strokeWidth="1.5" />)}
       </svg>
     </figure>
   );
@@ -82,7 +82,7 @@ export default async function ItemPage({ params }: { params: Promise<{ kind: str
   const weeksAtPeak = peak ? p.weeks.filter((w) => w.rank === peak).length : 0;
   const share = p.voters > 0 ? Math.round((p.votes / p.voters) * 100) : 0;
   const chips = [
-    p.year && !people ? String(p.year) : null,
+    p.year && !people && !(p.subtitle ?? "").startsWith(String(p.year)) ? String(p.year) : null,
     p.media.runtime ? (kind === "tv" ? `${p.media.runtime} min episodes` : `${Math.floor(p.media.runtime / 60)}h ${p.media.runtime % 60}m`) : null,
     p.media.seasons ? `${p.media.seasons} season${p.media.seasons > 1 ? "s" : ""}` : null,
     ...(p.media.genres ?? []),
@@ -92,45 +92,39 @@ export default async function ItemPage({ params }: { params: Promise<{ kind: str
 
   return (
     <main id="main-content" className="it">
-      <header className={`it-hero${p.media.backdrop ? "" : " is-cover"}`}>
-        <div className="it-hero-bg" aria-hidden>
-          {p.media.backdrop ? <img src={p.media.backdrop} alt="" referrerPolicy="no-referrer" /> : p.image_url ? <img className="is-blur" src={p.image_url} alt="" referrerPolicy="no-referrer" /> : null}
+      {p.media.backdrop && (
+        <div className="it-still">
+          <img src={p.media.backdrop} alt="" referrerPolicy="no-referrer" />
+          {p.media.trailer && <span className="it-still-play"><TrailerButton videoKey={p.media.trailer} title={p.name} variant="icon" /></span>}
         </div>
-        <div className="wrap it-hero-inner">
-          {p.image_url && (
-            <figure className={`it-art${people ? " is-person" : ""}`}>
-              <img src={p.image_url} alt={people ? p.name : `${p.name} ${kind === "books" ? "cover" : "poster"}`} referrerPolicy="no-referrer" />
-              {credit && p.image_credit && <figcaption>Photo: <a href={p.image_page ?? "#"} rel="noopener">{p.image_credit}</a>, Wikimedia Commons</figcaption>}
-            </figure>
-          )}
-          <div className="it-copy">
-            <Link className="hero-label" href={`/charts/${kind}`}>The Index · {k.label}{onNow ? ` · No. ${now.rank} this week` : ""}</Link>
-            <h1>{p.name}</h1>
-            {p.subtitle && <p className="hero-sub">{p.subtitle}</p>}
-            {chips.length > 0 && <ul className="it-chips">{chips.map((c) => <li key={c}>{c}</li>)}</ul>}
-            {p.overview && <p className="it-over">{p.overview}</p>}
-            <div className="hero-actions">
-              {p.media.trailer && <TrailerButton videoKey={p.media.trailer} title={p.name} />}
-              {onNow && <BackButton kind={kind} itemKey={p.key} name={p.name} backed={mine.includes(p.key)} signedIn={!!voter} />}
-            </div>
+      )}
+      <header className="wrap it-head">
+        {p.image_url && (
+          <figure className={`it-art${people ? " is-person" : ""}`}>
+            <img src={p.image_url} alt={people ? p.name : `${p.name} ${kind === "books" ? "cover" : "poster"}`} referrerPolicy="no-referrer" />
+            {credit && p.image_credit && <figcaption>Photo: <a href={p.image_page ?? "#"} rel="noopener">{p.image_credit}</a>, Wikimedia Commons</figcaption>}
+          </figure>
+        )}
+        <div className="it-copy">
+          <p className="ft-label"><Link href={`/charts/${kind}`}>{k.label}</Link>{onNow ? ` · No. ${now.rank} this week` : ""}</p>
+          <h1>{p.name}</h1>
+          {p.subtitle && <p className="ft-sub">{p.subtitle}</p>}
+          {chips.length > 0 && <p className="it-facts">{chips.join(" · ")}</p>}
+          {p.overview && <p className="it-over">{p.overview}</p>}
+          <div className="btns">
+            {p.media.trailer && <TrailerButton videoKey={p.media.trailer} title={p.name} />}
+            {onNow && <BackButton kind={kind} itemKey={p.key} name={p.name} backed={mine.includes(p.key)} signedIn={!!voter} />}
           </div>
         </div>
       </header>
 
       <div className="wrap it-body">
         <dl className="it-stats">
-          <div><dt>This week</dt><dd>{onNow ? `#${now.rank}` : "–"}{mv && <small className={`ch-move is-${mv.tone}`}>{mv.label}</small>}</dd></div>
-          <div><dt>Peak</dt><dd>{peak ? `#${peak}` : "–"}{weeksAtPeak > 1 ? <small>×{weeksAtPeak}</small> : null}</dd></div>
+          <div><dt>This week</dt><dd>{onNow ? now.rank : "–"}{mv && <small className={`mv is-${mv.tone}`}>{mv.label}</small>}</dd></div>
+          <div><dt>Peak</dt><dd>{peak ?? "–"}{weeksAtPeak > 1 ? <small>×{weeksAtPeak}</small> : null}</dd></div>
           <div><dt>Weeks on chart</dt><dd>{p.weeks.length}</dd></div>
           <div><dt>Fan backs</dt><dd>{p.voters > 0 ? `${share}%` : "–"}</dd></div>
         </dl>
-
-        {p.media.trailer && (
-          <section className="it-section" aria-labelledby="trailer">
-            <h2 id="trailer">Trailer</h2>
-            <TrailerInline videoKey={p.media.trailer} title={p.name} />
-          </section>
-        )}
 
         <section className="it-section it-graphs" aria-label="Chart run and buzz">
           <Run weeks={p.weeks} size={k.size} />
@@ -149,10 +143,10 @@ export default async function ItemPage({ params }: { params: Promise<{ kind: str
         )}
 
         {others.length > 0 && (
-          <section className="it-section home-rail" aria-labelledby="more">
-            <div className="home-rail-head">
-              <h2 id="more">Also on the <i>{k.label.toLowerCase()}</i> chart</h2>
-              <Link href={`/charts/${kind}`}>All {k.size} →</Link>
+          <section className="it-section row" aria-labelledby="more">
+            <div className="row-head">
+              <h2 id="more" className="sec-title">Also on the {k.label} chart</h2>
+              <Link href={`/charts/${kind}`}>Top {k.size}</Link>
             </div>
             <Rail label={`More ${k.label}`}>{others.map((r) => <PosterCard key={r.key} kind={kind} row={r} people={people} />)}</Rail>
           </section>
