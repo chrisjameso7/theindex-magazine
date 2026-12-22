@@ -13,7 +13,7 @@ import { safeURL } from "../src/lib/safe-url";
 import { editorialFingerprint } from "../src/cms/workflow";
 test("confirmed canonical domain and safe origin configuration", () => {
   assert.equal(brand.name, "The Index");
-  assert.equal(brand.fullName, "The Index Magazine by Lumière");
+  assert.equal(brand.fullName, "The Index by Lumière");
   assert.equal(siteURL("").origin, "https://lumiereindex.com");
   for (const v of [
     "javascript:alert(1)",
@@ -205,22 +205,6 @@ test("Cloudflare hosting fails closed for local database configuration", () => {
     /local database/,
   );
 });
-test("Put Us On tips are validated, trimmed and protected from bots", async () => {
-  const { parseTip } = await import("../src/lib/tips");
-  const ok = parseTip({ name: "  Ada  ", link: "https://www.tiktok.com/@ada", why: "x".repeat(400), isSelf: true });
-  assert.ok("tip" in ok);
-  if ("tip" in ok) {
-    assert.equal(ok.tip.name, "Ada");
-    assert.equal(ok.tip.why?.length, 280);
-    assert.equal(ok.tip.isSelf, true);
-  }
-  assert.ok("error" in parseTip({ name: "Ada", link: "javascript:alert(1)" }));
-  assert.ok("error" in parseTip({ name: "Ada", link: "https://u:p@example.com" }));
-  assert.ok("error" in parseTip({ name: "A", link: "https://example.com" }));
-  assert.ok("error" in parseTip({ name: "Ada", link: "https://example.com", website: "spam" }));
-  assert.ok("error" in parseTip({ name: "Ada", link: "https://example.com", email: "nope" }));
-  assert.ok("error" in parseTip(null));
-});
 test("Cloudflare Workers can run on Hyperdrive alone, other hosts still need DATABASE_URI", () => {
   const base = { PAYLOAD_SECRET: "x".repeat(40), LUMIERE_OWNER_EMAIL: "owner@lumiere.test" };
   const cf = cmsEnvironment({ ...base, LUMIERE_HOSTING_PLATFORM: "cloudflare" });
@@ -228,19 +212,6 @@ test("Cloudflare Workers can run on Hyperdrive alone, other hosts still need DAT
   assert.equal(cf.hyperdriveOnly, true);
   assert.throws(() => cmsEnvironment({ ...base, LUMIERE_HOSTING_PLATFORM: "cloudflare", PAYLOAD_SECRET: "short" }), /PAYLOAD_SECRET/);
   assert.throws(() => cmsEnvironment(base), /DATABASE_URI/);
-});
-test("Writer applications are validated and cleaned", async () => {
-  const { parseApplication } = await import("../src/lib/applications");
-  const ok = parseApplication({ name: " Ada ", email: "ADA@Example.com", beats: ["music", "nope", "music"], formats: ["critique"], pitch: "A first look at a director shooting sci-fi on a borrowed phone in Lagos." });
-  assert.ok("application" in ok);
-  if ("application" in ok) {
-    assert.equal(ok.application.email, "ada@example.com");
-    assert.deepEqual(ok.application.beats, ["music"]);
-  }
-  assert.ok("error" in parseApplication({ name: "Ada", email: "ada@example.com", beats: [], pitch: "x".repeat(50) }));
-  assert.ok("error" in parseApplication({ name: "Ada", email: "bad", beats: ["music"], pitch: "x".repeat(50) }));
-  assert.ok("error" in parseApplication({ name: "Ada", email: "ada@example.com", beats: ["music"], pitch: "too short" }));
-  assert.ok("error" in parseApplication({ name: "Ada", email: "ada@example.com", beats: ["music"], pitch: "x".repeat(50), website: "spam" }));
 });
 test("Newsletter sign-up opts readers in to The Index topic only", async () => {
   const { parseSubscriber, subscribe } = await import("../src/lib/newsletter");

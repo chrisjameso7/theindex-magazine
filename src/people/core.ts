@@ -1,13 +1,73 @@
-// The Index: who's biggest this month. Pure logic shared by the site, the daily job and tests.
+// The Index: weekly charts for film, TV, books, games and the people behind them.
+// Pure logic shared by the site, the daily job and tests.
 
-export type Kind = "actors" | "music";
-export const KINDS: { key: Kind; label: string }[] = [
-  { key: "actors", label: "Actors" },
-  { key: "music", label: "Music" },
+export type Kind = "films" | "tv" | "books" | "games" | "actors" | "music";
+export const KINDS: { key: Kind; label: string; size: number; noun: string; source: string }[] = [
+  { key: "films", label: "Films", size: 50, noun: "film", source: "TMDB popularity and Wikipedia readers" },
+  { key: "tv", label: "TV", size: 50, noun: "show", source: "TMDB popularity and Wikipedia readers" },
+  { key: "books", label: "Books", size: 50, noun: "book", source: "Open Library’s trending reads" },
+  { key: "games", label: "Games", size: 50, noun: "game", source: "Wikipedia readers" },
+  { key: "actors", label: "Actors", size: 100, noun: "actor", source: "Wikipedia readers" },
+  { key: "music", label: "Music", size: 100, noun: "artist", source: "Wikipedia readers" },
 ];
-export const isKind = (k: unknown): k is Kind => k === "actors" || k === "music";
+export const PEOPLE_KINDS: Kind[] = ["actors", "music"];
+export const isKind = (k: unknown): k is Kind => typeof k === "string" && KINDS.some((x) => x.key === k);
+export const kindInfo = (k: Kind) => KINDS.find((x) => x.key === k)!;
 export const VOTES_PER_CHART = 3;
 export const CHART_SIZE = 100;
+export const ITEM_KEY = /^[A-Za-z0-9-]{1,40}$/;
+
+// ---- Weeks (UTC, Monday to Sunday, like a chart week) ----
+export const utcDay = (d: Date) => d.toISOString().slice(0, 10);
+export function addDays(day: string, n: number) { return utcDay(new Date(Date.parse(day + "T00:00:00Z") + n * 86400000)); }
+/** The Monday that starts the chart week containing `day`. */
+export function weekOf(day: string) {
+  const dow = new Date(day + "T00:00:00Z").getUTCDay(); // 0 = Sunday
+  return addDays(day, -((dow + 6) % 7));
+}
+export const isWeek = (w: string) => /^\d{4}-\d{2}-\d{2}$/.test(w) && weekOf(w) === w;
+export function weekLabel(week: string) {
+  const end = addDays(week, 6);
+  const f = (d: string, y = false) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });
+  return `${f(week)} to ${f(end, true)}`;
+}
+
+/** Billboard-style movement: positions moved since last week. */
+export function movement(rank: number, lastWeek: number | null, weeksOn: number): { label: string; tone: "up" | "down" | "same" | "new" | "re" } {
+  if (lastWeek == null) return weeksOn > 1 ? { label: "Re-entry", tone: "re" } : { label: "New", tone: "new" };
+  if (lastWeek === rank) return { label: "=", tone: "same" };
+  return lastWeek > rank ? { label: `▲${lastWeek - rank}`, tone: "up" } : { label: `▼${rank - lastWeek}`, tone: "down" };
+}
+
+/** Percentile ranks (0 to 1, higher = bigger) for a list of values. Ties share a rank. */
+export function percentiles(values: number[]): number[] {
+  if (values.length <= 1) return values.map(() => 1);
+  const sorted = [...values].sort((a, b) => a - b);
+  return values.map((v) => {
+    let lo = 0, hi = sorted.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < v) lo = m + 1; else hi = m; }
+    let last = lo; while (last + 1 < sorted.length && sorted[last + 1] === v) last++;
+    return ((lo + last) / 2) / (sorted.length - 1);
+  });
+}
+
+export type Signals = { key: string; tmdb?: number; wiki?: number; points?: number };
+/**
+ * The Index score for one chart. Films and TV blend TMDB popularity (60%) with Wikipedia
+ * readers (40%); a title without a Wikipedia page counts on TMDB alone. Books use Open
+ * Library trending points; games and people use Wikipedia readers.
+ */
+export function scoreChart(rows: Signals[]): { key: string; score: number }[] {
+  const tm = percentiles(rows.map((r) => r.tmdb ?? 0));
+  const wk = percentiles(rows.map((r) => r.wiki ?? 0));
+  return rows.map((r, i) => {
+    let score: number;
+    if (r.tmdb != null) score = r.wiki != null && r.wiki > 0 ? 0.6 * tm[i] + 0.4 * wk[i] : tm[i];
+    else if (r.points != null) score = r.points;
+    else score = r.wiki ?? 0;
+    return { key: r.key, score };
+  }).sort((a, b) => b.score - a.score);
+}
 
 /** The month a day belongs to, "2026-12". The site runs on New York time. */
 export function nyDay(now = new Date()) {

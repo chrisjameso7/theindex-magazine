@@ -227,3 +227,64 @@ export async function fetchPhotos(qids: string[], f: Fetch = fetch, width = 360)
   }
   return out;
 }
+
+// ---------- Games (Wikidata + Wikipedia readers) ----------
+export type Game = { qid: string; name: string; slug: string; title: string; links: number; year: number | null; subtitle: string };
+
+function gamesQuery(sinceYear: number, minLinks: number, limit: number, titles?: string[]) {
+  const filter = titles
+    ? `VALUES ?title { ${titles.map((t) => JSON.stringify(t) + "@en").join(" ")} }`
+    : `?p wdt:P577 ?d. FILTER(YEAR(?d) >= ${sinceYear}) FILTER(?links >= ${minLinks})`;
+  return `SELECT ?p ?name ?links ?title (MIN(?date) AS ?first) (SAMPLE(?devName) AS ?dev) WHERE {
+  ${filter}
+  ?p wdt:P31 wd:Q7889; wikibase:sitelinks ?links.
+  ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
+  ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
+  OPTIONAL { ?p wdt:P577 ?date. }
+  OPTIONAL { ?p wdt:P178 ?devItem. ?devItem rdfs:label ?devName. FILTER(LANG(?devName) = "en") }
+} GROUP BY ?p ?name ?links ?title ${titles ? "" : `ORDER BY DESC(?links) LIMIT ${limit}`}`;
+}
+
+function toGames(rows: Record<string, { value: string }>[]): Game[] {
+  const out = new Map<string, Game>();
+  for (const r of rows) {
+    const id = qid(r.p.value);
+    if (out.has(id)) continue;
+    const year = r.first?.value ? Number(r.first.value.slice(0, 4)) || null : null;
+    out.set(id, {
+      qid: id, name: r.name.value, slug: slugify(r.name.value) || id.toLowerCase(), title: r.title.value, links: Number(r.links.value), year,
+      subtitle: [year ? String(year) : null, r.dev?.value ? `By ${r.dev.value}` : null].filter(Boolean).join(" · "),
+    });
+  }
+  return [...out.values()];
+}
+
+/** Recent, well-known video games, plus any game in Wikipedia's most-read lists lately. */
+export async function fetchGames(f: Fetch = fetch, now = new Date()): Promise<Game[]> {
+  const recent = toGames(await sparql(gamesQuery(now.getUTCFullYear() - 3, 8, 600), f, 3, 2));
+  let trending: Game[] = [];
+  try {
+    const titles = await mostReadTitles(f, now);
+    for (let i = 0; i < titles.length; i += 150) trending.push(...toGames(await sparql(gamesQuery(0, 0, 0, titles.slice(i, i + 150)), f, 3, 2)));
+  } catch (e) { console.warn("Game most-read lists skipped:", (e as Error).message.slice(0, 80)); trending = []; }
+  const all = new Map<string, Game>();
+  for (const g of [...recent, ...trending]) if (!all.has(g.qid)) all.set(g.qid, g);
+  const used = new Set<string>();
+  return [...all.values()].sort((a, b) => b.links - a.links).map((g) => {
+    let slug = g.slug; if (used.has(slug)) slug = `${slug}-${g.qid.toLowerCase()}`; used.add(slug);
+    return { ...g, slug };
+  });
+}
+
+/** English Wikipedia article titles for Wikidata items (films and shows from TMDB). */
+export async function enwikiTitles(qids: string[], f: Fetch = fetch): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (let i = 0; i < qids.length; i += 200) {
+    const rows = await sparql(`SELECT ?p ?title WHERE {
+  VALUES ?p { ${qids.slice(i, i + 200).map((q) => "wd:" + q).join(" ")} }
+  ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
+}`, f, 3, 2);
+    for (const r of rows) out.set(qid(r.p.value), r.title.value);
+  }
+  return out;
+}

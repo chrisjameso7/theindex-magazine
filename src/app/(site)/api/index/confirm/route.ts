@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   try {
     const id = await consumeToken(token);
     if (!id) return NextResponse.redirect(`${origin}/the-index/signin?expired=1`, 303);
-    const res = NextResponse.redirect(`${origin}/the-index?signedin=1`, 303);
+    const res = NextResponse.redirect(`${origin}/?signedin=1`, 303);
     res.cookies.set(VOTER_COOKIE, await signVoter(id, voterSecret()), {
       httpOnly: true, secure: origin.startsWith("https"), sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365,
     });

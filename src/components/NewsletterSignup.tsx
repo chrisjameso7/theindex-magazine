@@ -26,10 +26,10 @@ export default function NewsletterSignup({ compact = false }: { compact?: boolea
     <section className={`newsletter ${compact ? "newsletter--compact" : ""}`} aria-labelledby="newsletter-title">
       <div>
         <h2 id="newsletter-title">
-          Hear it here first. <i>The list before it’s a list.</i>
+          The charts, <i>every Monday.</i>
         </h2>
         {!compact && (
-          <p>New reviews, the Index when it drops, and who we think is next. No schedule, no spam. Unsubscribe any time.</p>
+          <p>The week’s number ones and biggest movers across film, TV, books and games, in one short email. Unsubscribe any time.</p>
         )}
       </div>
       {state === "done" ? (

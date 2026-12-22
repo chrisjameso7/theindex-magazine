@@ -1,10 +1,11 @@
 export const editorialNavigation = [
-  { label: "Discover", href: "/sections/discover", slug: "discover" },
-  { label: "Critique", href: "/sections/critique", slug: "critique" },
-  { label: "Personal", href: "/sections/personal", slug: "personal" },
-  { label: "The Index", href: "/the-index", slug: "the-index" },
+  { label: "Films", href: "/charts/films", slug: "films" },
+  { label: "TV", href: "/charts/tv", slug: "tv" },
+  { label: "Books", href: "/charts/books", slug: "books" },
+  { label: "Games", href: "/charts/games", slug: "games" },
+  { label: "Actors", href: "/charts/actors", slug: "actors" },
+  { label: "Music", href: "/charts/music", slug: "music" },
   { label: "The Grid", href: "/grid", slug: "grid" },
-  { label: "Called It", href: "/called-it", slug: "called-it" },
 ] as const;
 export const verdicts = {
   obsessed: { label: "Obsessed", tone: "highlight" },

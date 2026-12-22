@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SignInForm } from "@/components/IndexBoard";
+import { SignInForm } from "@/components/ChartBoard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in to vote", robots: { index: false } };
@@ -30,7 +30,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
           </>
         )}
       </section>
-      <p className="grid-small ix-foot"><Link href="/the-index">← Back to The Index</Link></p>
+      <p className="grid-small ix-foot"><Link href="/">← Back to the charts</Link></p>
     </main>
   );
 }

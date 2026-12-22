@@ -9,6 +9,24 @@ const config: NextConfig = {
       "./node_modules/pg-cloudflare/dist/**/*",
     ],
   },
+  async redirects() {
+    // The magazine is closed: old article, section and author links go to the charts.
+    return [
+      { source: "/news/:slug*", destination: "/", permanent: true },
+      { source: "/sections/:path*", destination: "/", permanent: true },
+      { source: "/sections", destination: "/", permanent: true },
+      { source: "/authors/:path*", destination: "/", permanent: true },
+      { source: "/called-it", destination: "/", permanent: true },
+      { source: "/write-for-us", destination: "/", permanent: true },
+      { source: "/put-us-on", destination: "/", permanent: true },
+      { source: "/search", destination: "/", permanent: true },
+      { source: "/standards", destination: "/about", permanent: true },
+      { source: "/preview/:path*", destination: "/", permanent: false },
+      { source: "/the-index", destination: "/", permanent: true },
+      { source: "/charts", destination: "/", permanent: true },
+      { source: "/the-index/:kind(actors|music)/:slug", destination: "/charts/:kind/:slug", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

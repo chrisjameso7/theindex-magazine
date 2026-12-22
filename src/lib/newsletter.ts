@@ -67,14 +67,12 @@ export async function subscribe(
 
 const welcomeText = `You're on the list.
 
-Every so often you'll get an email from The Index: new reviews, the Index when it drops, and the people we think are next.
-
-Know someone we should be writing about? Tell us: https://lumiereindex.com/put-us-on
+Every week you'll get the top of The Index charts: the biggest films, shows, books and games, and who's rising.
 
 Every newsletter has an unsubscribe link at the bottom.
 
 The Index
-Magazine by Lumière
+Charts by Lumière
 https://lumiereindex.com`;
 
 export function welcomeEmailHTML() {
@@ -86,12 +84,11 @@ export function welcomeEmailHTML() {
 <tr><td style="padding:28px 28px 8px;border-bottom:3px solid #FF5A1F">
 <a href="https://lumiereindex.com" style="text-decoration:none"><img src="https://lumiereindex.com/brand/email-mark.png" alt="The Index" width="56" height="56" style="display:block;width:56px;height:56px;border:0;margin:0 0 14px"></a>
 <p style="margin:0;font:28px/1 Georgia,'Times New Roman',serif;color:#121212">the <i>index</i></p>
-<p style="margin:6px 0 16px;font:bold 10px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;color:#4A463F">MAGAZINE BY LUMIÈRE</p></td></tr>
+<p style="margin:6px 0 16px;font:bold 10px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;color:#4A463F">CHARTS BY LUMIÈRE</p></td></tr>
 <tr><td style="padding:28px">
 <p style="margin:0 0 18px;font:34px/1.05 Georgia,'Times New Roman',serif;color:#121212">You’re on the <i>list.</i></p>
-${p("Every so often you’ll get an email from us: new reviews, the Index when it drops, and the people we think are next.")}
-${p('Know someone we should be writing about? <a href="https://lumiereindex.com/put-us-on" style="color:#C2410C">Tell us</a>.')}
-<p style="margin:24px 0 0"><a href="https://lumiereindex.com" style="display:inline-block;background:#FF5A1F;color:#121212;border:2px solid #121212;border-radius:999px;padding:12px 20px;font:bold 15px Arial,Helvetica,sans-serif;text-decoration:none">Read The Index</a></p>
+${p("Every week you’ll get the top of The Index charts: the biggest films, shows, books and games, and who’s rising.")}
+<p style="margin:24px 0 0"><a href="https://lumiereindex.com" style="display:inline-block;background:#FF5A1F;color:#121212;border:2px solid #121212;border-radius:999px;padding:12px 20px;font:bold 15px Arial,Helvetica,sans-serif;text-decoration:none">See this week’s charts</a></p>
 </td></tr>
 <tr><td style="padding:18px 28px;background:#121212"><p style="margin:0;font:12px/1.6 Arial,Helvetica,sans-serif;color:#B8B2A7">Every newsletter has an unsubscribe link at the bottom. Questions? Reply to this email.</p></td></tr>
 </table></td></tr></table></body></html>`;

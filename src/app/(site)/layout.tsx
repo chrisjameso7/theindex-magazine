@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 const organization = {
   "@context": "https://schema.org",
-  "@type": "NewsMediaOrganization",
+  "@type": "Organization",
   name: brand.fullName,
   alternateName: brand.name,
   url: siteURL().href,

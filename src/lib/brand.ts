@@ -1,13 +1,13 @@
 export const brand = {
   name: 'The Index',
-  fullName: 'The Index Magazine by Lumière',
-  tagline: 'Who’s next, first.',
+  fullName: 'The Index by Lumière',
+  tagline: 'The charts for film, TV, books and games.',
   operator:'Lumiere Media',
   founder:'Chris James',
   contactEmail:'contact@lumiereindex.com',
   privacyEmail:'privacy@lumiereindex.com',
   domain: 'lumiereindex.com',
-  description: 'A culture magazine. Reviews with a straight verdict, personal essays, and early looks at people who are about to blow up.',
+  description: 'Weekly charts for films, TV shows, books and games, and the actors and musicians behind them. Ranked from real data, updated every day.',
 } as const;
 
 export function siteURL(value = process.env.NEXT_PUBLIC_SITE_URL): URL {

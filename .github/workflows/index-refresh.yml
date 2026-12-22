@@ -1,4 +1,4 @@
-name: The Index daily refresh
+name: The Index daily charts
 
 on:
   schedule:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,9 +23,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Update tracked people, page views and charts
+      - name: Update titles, people, readers and weekly charts
         run: npx tsx scripts/index-refresh.mts
         env:
           GRID_DATABASE_URL: ${{ secrets.CALL_IT_DATABASE_URL }}
+          # TMDB (films and TV). Any one of these names works; set it in GitHub > Settings > Secrets > Actions.
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           # Manual runs also refresh who is tracked; scheduled runs do it on Mondays.
           INDEX_REFRESH_PEOPLE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}

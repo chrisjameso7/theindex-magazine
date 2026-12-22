@@ -15,18 +15,14 @@ export default function SiteHeader() {
         Skip to content
       </a>
       <div className="header-inner wrap">
-        <Link
-          className="header-logo"
-          href="/"
-          aria-label={`${brand.fullName} home`}
-          onClick={close}
-        >
+        <Link className="header-logo" href="/" aria-label={`${brand.fullName} home`} onClick={close}>
           <BrandLogo />
+          <span className="beta-badge" aria-label="Beta">Beta</span>
         </Link>
         <nav
           id="site-navigation"
           className="site-nav"
-          aria-label="Sections"
+          aria-label="Charts"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               close();
@@ -35,28 +31,14 @@ export default function SiteHeader() {
           }}
         >
           {editorialNavigation.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={close}
-              aria-current={pathname === item.href ? "page" : undefined}
-            >
+            <Link key={item.href} href={item.href} onClick={close} aria-current={pathname?.startsWith(item.href) ? "page" : undefined}>
               {item.label}
             </Link>
           ))}
-          <Link className="nav-tip" href="/put-us-on" onClick={close}>
-            Put us on
-          </Link>
         </nav>
         <div className="header-actions">
-          <Link className="pill pill--signal" href="/put-us-on">
-            Put us on
-          </Link>
-          <Link className="icon-button" href="/search" aria-label="Search The Index">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-4-4" />
-            </svg>
+          <Link className="pill pill--signal" href="/grid">
+            Play the Grid
           </Link>
           <button
             className="icon-button menu-toggle"

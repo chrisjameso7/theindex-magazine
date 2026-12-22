@@ -30,7 +30,7 @@ export default function BrandLogo({ compact = false }: { compact?: boolean }) {
         <span className="brand-name">
           the <i>index</i>
         </span>
-        {!compact && <span className="brand-by">Magazine by Lumière</span>}
+        {!compact && <span className="brand-by">Charts by Lumière</span>}
       </span>
     </span>
   );

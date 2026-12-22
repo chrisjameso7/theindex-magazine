@@ -1,52 +1,54 @@
 import Link from "next/link";
 import InfoPage from "@/components/InfoPage";
+import TmdbCredit from "@/components/TmdbCredit";
 import { brand } from "@/lib/brand";
+import { KINDS, VOTES_PER_CHART } from "@/people/core";
 export const metadata = {
-  title: "About",
-  description: `About ${brand.fullName}.`,
+  title: "How the charts work",
+  description: `How ${brand.fullName} ranks films, TV, books, games, actors and musicians every week.`,
   alternates: { canonical: "/about" },
 };
 export default function About() {
   return (
-    <InfoPage title="Who’s next, first." eyebrow={`About ${brand.name}`}>
+    <InfoPage title="How the charts work." eyebrow={`About ${brand.name}`}>
       <p className="standfirst">
-        {brand.fullName} is a culture magazine. We cover people before
-        they’re everywhere, and we review what’s out now with a straight
-        verdict.
+        {brand.fullName} publishes weekly charts for films, TV, books and games, plus the actors and musicians
+        people care about most. Think Billboard, but for everything you watch, read and play. It’s in beta, so
+        the method will keep improving.
       </p>
+      <h2>The charts</h2>
+      <ul>
+        {KINDS.map((k) => (
+          <li key={k.key}><Link href={`/charts/${k.key}`}><b>{k.label}</b></Link>: top {k.size}, ranked from {k.source}.</li>
+        ))}
+      </ul>
+      <h2>Chart weeks</h2>
       <p>
-        Some of the people we write about are already famous. The ones we
-        care about most aren’t yet. Music, film, TV, the internet, style,
-        sport, books: if people are about to be talking about it, it’s ours.
+        A chart week runs Monday to Sunday (UTC). The current week’s chart is rebuilt every morning from the
+        previous seven days of data, then frozen once the week ends. Each entry shows its position this week, last
+        week, its best ever position (peak) and how many weeks it has spent on the chart.
       </p>
-      <h2>What we publish</h2>
+      <h2>How the score works</h2>
       <p>
-        <strong>Discover.</strong> First looks at people we think are next.
-        <br />
-        <strong>Critique.</strong> Reviews that end in a verdict: Obsessed, On
-        repeat, It’s fine or Skip.
-        <br />
-        <strong>Personal.</strong> First-person essays about a song, a show or
-        a person that mattered to the writer.
-        <br />
-        <strong>The Index 50.</strong> A ranked list of people on the way up. Public numbers build
-        the shortlist, and editors set the order, moving an entry five places
-        at most.
-        <br />
-        <strong>Called It.</strong> A dated record of who we covered early, so
-        you can check our work.
+        Films and TV blend TMDB popularity (60%) with how many people read the title’s English Wikipedia page (40%).
+        Books follow Open Library’s trending reads. Games, actors and musicians are ranked by Wikipedia readers.
+        Nobody can pay to move up a chart.
       </p>
-      <h2>Publisher</h2>
-      <p>Published by Lumiere.</p>
-      <h2>Get in touch</h2>
+      <h2>Fan backs</h2>
       <p>
-        Pitches and enquiries:{" "}
-        <a href={`mailto:${brand.contactEmail}`}>{brand.contactEmail}</a>. Know
-        someone we should cover? <Link href="/put-us-on">Put us on</Link>. Want to write for us?{" "}
-        <Link href="/write-for-us">Apply here</Link>.
+        Signed-in readers can back up to {VOTES_PER_CHART} entries per chart each month. Backs are shown as a share
+        of voters next to each entry. They are a fan signal only and do not change the rank.
       </p>
+      <h2>Data and credits</h2>
       <p>
-        <Link href="/standards">Read our editorial standards</Link>
+        Film and TV data and posters: <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>. Book data and
+        covers: <a href="https://openlibrary.org/" rel="noopener">Open Library</a>. People and games:{" "}
+        <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a>, readership from Wikimedia’s public
+        pageview data, and photos from Wikimedia Commons under free licences, credited on each page.
+      </p>
+      <TmdbCredit />
+      <p>
+        Spotted something wrong? Email <a href={`mailto:${brand.contactEmail}`}>{brand.contactEmail}</a>.
       </p>
     </InfoPage>
   );
