@@ -17,11 +17,11 @@ export type FeatureItem = {
 };
 
 /** A number one, shown as a still beside its details. Text never sits on the picture. */
-export default function Feature({ item, heading = "h2" }: { item: FeatureItem; heading?: "h1" | "h2" }) {
+export default function Feature({ item, kind, heading = "h2" }: { item: FeatureItem; kind: Kind; heading?: "h1" | "h2" }) {
   const H = heading;
   const wide = !!item.backdrop;
   return (
-    <section className={`ft${wide ? "" : " is-narrow"}`} aria-label={`${item.label}: ${item.name}`}>
+    <section data-kind={kind} className={`ft${wide ? "" : " is-narrow"}`} aria-label={`${item.label}: ${item.name}`}>
       <div className={`ft-pic${item.person ? " is-person" : ""}`}>
         <Link href={item.href} tabIndex={-1} aria-hidden>
           {wide ? <img src={item.backdrop!} alt="" referrerPolicy="no-referrer" /> : item.image ? <img src={item.image} alt="" referrerPolicy="no-referrer" /> : null}
@@ -29,7 +29,7 @@ export default function Feature({ item, heading = "h2" }: { item: FeatureItem; h
         {item.trailer && wide && <span className="ft-play"><TrailerButton videoKey={item.trailer} title={item.name} variant="icon" /></span>}
       </div>
       <div className="ft-copy">
-        <p className="ft-label">{item.label}</p>
+        <p className="ft-label"><span className="tag">{item.label}</span></p>
         <H><Link href={item.href}>{item.name}</Link></H>
         {item.subtitle && <p className="ft-sub">{item.subtitle}</p>}
         {item.overview && <p className="ft-over">{item.overview}</p>}

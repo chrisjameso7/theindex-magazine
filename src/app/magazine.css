@@ -1831,3 +1831,93 @@ a { color: inherit; }
   .brand-name { white-space: nowrap; }
   .pc { width: 30vw; }
 }
+
+/* ---------- Energy: chart colours, ticker, movers, hover ----------
+   Each chart owns one flat colour (--k). Used for tags, ranks, bands and lines. */
+[data-kind="films"] { --k: #ff5a1f; }
+[data-kind="tv"] { --k: #4d8dff; }
+[data-kind="books"] { --k: #35c27a; }
+[data-kind="games"] { --k: #b07cff; }
+[data-kind="actors"] { --k: #ff5c93; }
+[data-kind="music"] { --k: #ffd33d; }
+.tag { display: inline-block; padding: 4px 8px; border-radius: 3px; background: var(--k, var(--signal)); color: #0e0e0e; font: 700 12px/1.2 var(--sans); letter-spacing: .02em; text-decoration: none; }
+a.tag:hover { color: #0e0e0e; text-decoration: none; filter: brightness(1.1); }
+.kind-dot { display: inline-block; width: 12px; height: 12px; margin-right: 10px; border-radius: 2px; background: var(--k); vertical-align: 2px; }
+
+/* Ticker */
+.tk { overflow: hidden; border-bottom: 1px solid var(--line); background: #000; }
+.tk-track { display: flex; width: max-content; animation: tk 70s linear infinite; }
+.tk:hover .tk-track { animation-play-state: paused; }
+.tk ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.tk li a { display: flex; align-items: baseline; gap: 8px; padding: 11px 22px; border-right: 1px solid var(--line); text-decoration: none; white-space: nowrap; font-size: 14px; }
+.tk li a:hover b { text-decoration: underline; }
+.tk-kind { color: var(--k); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.tk-mv { font-weight: 700; }
+.tk-mv.is-up { color: #4cc38a; } .tk-mv.is-down { color: #ef6b5e; } .tk-mv.is-new, .tk-mv.is-re { color: var(--k); }
+.tk-rank { color: var(--soft); }
+@keyframes tk { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .tk { overflow-x: auto; } .tk-track { animation: none; } .tk-track > ul[aria-hidden] { display: none; } }
+
+/* Home: bigger, louder */
+.home-head h1 { font-size: clamp(48px, 7vw, 96px); }
+.ft h1, .ft h2 { font-size: clamp(44px, 5.6vw, 80px); }
+.ft-pic a, .pc-pic a, .ones-pic, .mvc-pic { overflow: hidden; }
+.ft-pic img, .pc-pic img, .mvc-pic img, .ch-poster img { transition: transform .35s ease; }
+.ft-pic a:hover img, .pc-pic a:hover img, .mv-grid a:hover .mvc-pic img { transform: scale(1.05); }
+
+/* Movers */
+.mv-grid { padding: 32px 0; border-bottom: 1px solid var(--line); }
+.mv-grid ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.mv-grid li a { display: flex; gap: 14px; height: 100%; padding: 14px; background: var(--white); border-top: 4px solid var(--k); text-decoration: none; }
+.mv-grid li a:hover b { text-decoration: underline; }
+.mvc-pic { flex: none; width: 76px; height: 114px; background: var(--stone); }
+.mvc-pic.is-person { width: 76px; height: 76px; border-radius: 50%; }
+.mvc-pic img { width: 100%; height: 100%; object-fit: cover; }
+.mvc-pic > span { display: grid; place-items: center; height: 100%; padding: 4px; text-align: center; font-size: 11px; color: var(--soft); }
+.mvc-copy { display: flex; flex-direction: column; min-width: 0; }
+.mvc-copy small { color: var(--soft); font-size: 13px; }
+.mvc-copy strong { margin: 2px 0 6px; font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1; color: var(--k); }
+.mvc-copy b { font-weight: 700; line-height: 1.25; }
+.mvc-copy em { font-style: normal; color: var(--soft); font-size: 13px; margin-top: 2px; }
+
+/* Rows: the rank number takes the chart's colour */
+.pc-meta b { color: var(--k); font-size: 30px; }
+.row-head a { color: var(--k); font-weight: 600; }
+
+/* Chart page: a solid colour band with a big black title */
+.ch-band { background: var(--k); color: #0e0e0e; }
+.ch-band .ch-tabs { margin: 0; padding-top: 18px; border-bottom-color: rgba(0, 0, 0, 0.2); }
+.ch-band .ch-tabs a { color: rgba(0, 0, 0, 0.6); }
+.ch-band .ch-tabs a:hover { color: #000; }
+.ch-band .ch-tabs a.is-on { color: #000; border-bottom-color: #000; }
+.ch-band .ch-head { padding: 24px 0 28px; }
+.ch-band .ch-head h1 { font-size: clamp(72px, 12vw, 168px); line-height: .85; letter-spacing: -.02em; }
+.ch-band .ch-size { color: rgba(0, 0, 0, 0.65); font-weight: 700; font-size: 18px; }
+.ch-band .ch-head p, .ch-band .ch-weeknav a { color: rgba(0, 0, 0, 0.75); }
+.ch-band .ch-weeknav a { font-weight: 700; }
+.ch-page > .wrap > .ft { margin-top: 28px; }
+.ch-row { border-left: 3px solid transparent; }
+.ch-row:hover { border-left-color: var(--k); }
+.ch-row:nth-child(-n+3) .ch-rank { color: var(--k); }
+.ch-row:first-child .ch-rank { font-size: 52px; }
+.ch-row:first-child .ch-poster { width: 66px; height: 99px; }
+.ch-row:first-child .ch-face { width: 72px; height: 72px; }
+.ch-row:first-child .ch-words b { font-family: var(--serif); font-weight: 400; font-size: 30px; }
+.mv.is-new, .mv.is-re { padding: 2px 5px; border-radius: 3px; background: var(--k, var(--signal)); color: #0e0e0e; font-size: 11px; text-transform: uppercase; }
+.ix-back.is-on, .bb-btn.is-on { background: var(--k); border-color: var(--k); color: #0e0e0e; }
+
+/* Title page */
+.it-stats dd:first-child, .it-stats > div:first-child dd { color: var(--k); }
+.it-still-play .tr-icon:hover { background: var(--k); }
+.it-weeks b { color: var(--k); }
+@media (max-width: 960px) { .mv-grid ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .mv-grid ul { grid-template-columns: 1fr; }
+  .ch-band .ch-head h1 { font-size: 72px; }
+}
+.ch-band .ch-size { letter-spacing: 0; white-space: nowrap; }
+@media (max-width: 560px) {
+  .mv-grid ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -24px; padding-inline: 24px; scrollbar-width: none; }
+  .mv-grid li { flex: none; width: 82%; scroll-snap-align: start; }
+  .ones ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

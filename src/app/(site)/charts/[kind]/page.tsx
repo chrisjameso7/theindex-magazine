@@ -35,8 +35,9 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
   const people = PEOPLE_KINDS.includes(kind);
 
   return (
-    <main id="main-content" className="ch-page">
-      <div className="wrap">
+    <main id="main-content" className="ch-page" data-kind={kind}>
+      <div className="ch-band">
+        <div className="wrap">
       <nav className="ch-tabs" aria-label="Charts">
         {KINDS.map((x) => (
           <Link key={x.key} href={`/charts/${x.key}`} className={x.key === kind ? "is-on" : ""} aria-current={x.key === kind ? "page" : undefined}>{x.label}</Link>
@@ -52,7 +53,10 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
           </p>
         )}
       </header>
-      {top && current && <Feature item={featureOf(kind, top, `No. 1 this week${top.weeks > 1 ? `, ${top.weeks} weeks on the chart` : ""}`)} />}
+        </div>
+      </div>
+      <div className="wrap">
+      {top && current && <Feature kind={kind} item={featureOf(kind, top, `No. 1 this week${top.weeks > 1 ? `, ${top.weeks} weeks on the chart` : ""}`)} />}
       {rows.length > 0 ? (
         <ChartBoard kind={kind} rows={rows.map((r) => ({ ...r, trailer: r.media.trailer ?? null }))} voters={voters} mine={mine} signedIn={!!voter} current={current} people={people} />
       ) : (

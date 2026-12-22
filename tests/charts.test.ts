@@ -91,3 +91,10 @@ test("trailer pick: official English trailers beat teasers and clips", async () 
   ]), "trailerEN12");
   assert.equal(pickTrailer([]), null);
 });
+
+test("movers: biggest climber, best debut and longest run, never the same entry twice", async () => {
+  const { pickMovers } = await import("../src/people/core");
+  const r = (kind: "films" | "music", key: string, rank: number, lastWeek: number | null, weeks: number) => ({ kind, key, rank, lastWeek, weeks, size: kind === "films" ? 50 : 100 });
+  const m = pickMovers([r("films", "a", 2, 20, 5), r("music", "b", 1, 3, 12), r("films", "c", 4, null, 1), r("music", "d", 30, null, 1), r("films", "e", 9, 10, 3)]);
+  assert.deepEqual(m.map((x) => [x.tag, x.row.key, x.stat]), [["Biggest climber", "a", "▲18"], ["Hottest debut", "c", "New at 4"], ["Longest run", "b", "12 weeks"], ["Also climbing", "e", "▲1"]]);
+});

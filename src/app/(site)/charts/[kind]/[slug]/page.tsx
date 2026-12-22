@@ -36,10 +36,10 @@ function Spark({ days }: { days: { day: string; views: number }[] }) {
     <figure className="it-graph">
       <figcaption><b>Wikipedia readers</b> Daily, last {days.length} days. Peak {compact(peak.views)} on {new Date(peak.day + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}.</figcaption>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Daily Wikipedia readers over ${days.length} days, peaking at ${compact(peak.views)}`}>
-        <defs><linearGradient id="buzz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ececec" stopOpacity=".12" /><stop offset="1" stopColor="#ececec" stopOpacity=".12" /></linearGradient></defs>
+        <defs><linearGradient id="buzz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--k)" stopOpacity=".16" /><stop offset="1" stopColor="var(--k)" stopOpacity=".16" /></linearGradient></defs>
         <path d={area} fill="url(#buzz)" />
-        <path d={line} fill="none" stroke="#ececec" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-        <circle cx={x(days.indexOf(peak))} cy={y(peak.views)} r="5" fill="var(--signal)" stroke="none" />
+        <path d={line} fill="none" stroke="var(--k)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <circle cx={x(days.indexOf(peak))} cy={y(peak.views)} r="5" fill="var(--k)" stroke="none" />
       </svg>
     </figure>
   );
@@ -59,8 +59,8 @@ function Run({ weeks, size }: { weeks: { week: string; rank: number }[]; size: n
       <figcaption><b>Chart run</b> Last {pts.length} weeks. Top is number 1, bottom is number {floor}.</figcaption>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Weekly chart positions: ${pts.map((p) => p.rank).join(", ")}`}>
         <line x1={pad} x2={w - pad} y1={y(1)} y2={y(1)} stroke="#333" strokeDasharray="4 4" />
-        <path d={line} fill="none" stroke="#ececec" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-        {pts.map((p, i) => <circle key={p.week} cx={x(i)} cy={y(p.rank)} r="4.5" fill={p.rank === 1 ? "var(--signal)" : "var(--paper)"} stroke="#ececec" strokeWidth="1.5" />)}
+        <path d={line} fill="none" stroke="var(--k)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        {pts.map((p, i) => <circle key={p.week} cx={x(i)} cy={y(p.rank)} r="4.5" fill={p.rank === 1 ? "var(--k)" : "var(--paper)"} stroke="var(--k)" strokeWidth="2" />)}
       </svg>
     </figure>
   );
@@ -91,7 +91,7 @@ export default async function ItemPage({ params }: { params: Promise<{ kind: str
   const others = more.rows.filter((r) => r.key !== p.key).slice(0, 10);
 
   return (
-    <main id="main-content" className="it">
+    <main id="main-content" className="it" data-kind={kind}>
       {p.media.backdrop && (
         <div className="it-still">
           <img src={p.media.backdrop} alt="" referrerPolicy="no-referrer" />
@@ -106,7 +106,7 @@ export default async function ItemPage({ params }: { params: Promise<{ kind: str
           </figure>
         )}
         <div className="it-copy">
-          <p className="ft-label"><Link href={`/charts/${kind}`}>{k.label}</Link>{onNow ? ` · No. ${now.rank} this week` : ""}</p>
+          <p className="ft-label"><Link className="tag" href={`/charts/${kind}`}>{k.label}{onNow ? ` · No. ${now.rank}` : ""}</Link></p>
           <h1>{p.name}</h1>
           {p.subtitle && <p className="ft-sub">{p.subtitle}</p>}
           {chips.length > 0 && <p className="it-facts">{chips.join(" · ")}</p>}

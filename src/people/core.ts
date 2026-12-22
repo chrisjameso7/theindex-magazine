@@ -11,6 +11,26 @@ export const KINDS: { key: Kind; label: string; size: number; noun: string; sour
   { key: "music", label: "Music", size: 100, noun: "artist", source: "Wikipedia readers" },
 ];
 export const PEOPLE_KINDS: Kind[] = ["actors", "music"];
+/** Each chart's colour, used flat (never as a gradient). Text on these colours is near-black. */
+export const KIND_COLOR: Record<Kind, string> = {
+  films: "#ff5a1f", tv: "#4d8dff", books: "#35c27a", games: "#b07cff", actors: "#ff5c93", music: "#ffd33d",
+};
+
+export type MoverRow = { rank: number; lastWeek: number | null; weeks: number; size: number };
+/** Pick this week's talking points across charts: biggest climber, best debut, longest run. */
+export function pickMovers<T extends MoverRow & { kind: Kind; key: string }>(rows: T[]) {
+  const climbs = rows.filter((r) => r.lastWeek != null && r.lastWeek > r.rank).sort((a, b) => (b.lastWeek! - b.rank) - (a.lastWeek! - a.rank) || a.rank - b.rank);
+  const debuts = rows.filter((r) => r.lastWeek == null && r.weeks === 1).sort((a, b) => a.rank / a.size - b.rank / b.size);
+  const runs = rows.filter((r) => r.rank <= 10).sort((a, b) => b.weeks - a.weeks || a.rank - b.rank);
+  const out: { tag: string; stat: string; row: T }[] = [];
+  const used = new Set<string>();
+  const add = (tag: string, stat: (r: T) => string, list: T[]) => { const r = list.find((x) => !used.has(x.kind + x.key)); if (r) { used.add(r.kind + r.key); out.push({ tag, stat: stat(r), row: r }); } };
+  add("Biggest climber", (r) => `▲${r.lastWeek! - r.rank}`, climbs);
+  add("Hottest debut", (r) => `New at ${r.rank}`, debuts);
+  add("Longest run", (r) => `${r.weeks} weeks`, runs.filter((r) => r.weeks > 1));
+  add("Also climbing", (r) => `▲${r.lastWeek! - r.rank}`, climbs);
+  return out.slice(0, 4);
+}
 export const isKind = (k: unknown): k is Kind => typeof k === "string" && KINDS.some((x) => x.key === k);
 export const kindInfo = (k: Kind) => KINDS.find((x) => x.key === k)!;
 export const VOTES_PER_CHART = 3;
