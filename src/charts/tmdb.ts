@@ -1,14 +1,18 @@
-// Films and TV from TMDB (beta: non-commercial use, with TMDB attribution on the site).
-// "This product uses the TMDB API but is not endorsed or certified by TMDB."
+// Films and TV from TMDB (beta: non-commercial use; TMDB is credited on the About page,
+// as TMDB's terms require: "This product uses the TMDB API but is not endorsed or certified by TMDB.")
 import { slugify } from "../people/core";
 
 type Fetch = typeof fetch;
 const API = "https://api.themoviedb.org/3";
 export const TMDB_IMG = "https://image.tmdb.org/t/p/w342";
+export const TMDB_BACKDROP = "https://image.tmdb.org/t/p/w1280";
+
+/** Extra screen material for a title page: a wide still, a YouTube trailer, genres and running time. */
+export type Media = { backdrop?: string | null; trailer?: string | null; genres?: string[]; runtime?: number | null; seasons?: number | null };
 
 export type TmdbTitle = {
   key: string; kind: "films" | "tv"; tmdbId: number; wikidata: string | null; name: string; slug: string;
-  year: number | null; date: string | null; subtitle: string; overview: string; poster: string | null; popularity: number;
+  year: number | null; date: string | null; subtitle: string; overview: string; poster: string | null; popularity: number; media: Media;
 };
 
 function auth(): { headers: Record<string, string>; query: string } {
@@ -64,7 +68,18 @@ type Details = {
   created_by?: { name: string }[]; networks?: { name: string }[];
   external_ids?: { wikidata_id?: string | null };
   credits?: { crew?: { job: string; name: string }[]; cast?: { name: string; order: number }[] };
+  backdrop_path?: string | null; genres?: { name: string }[]; runtime?: number | null; episode_run_time?: number[]; number_of_seasons?: number;
+  videos?: { results?: Video[] };
 };
+type Video = { key: string; site: string; type: string; official?: boolean; iso_639_1?: string; published_at?: string };
+
+/** The best YouTube trailer: official English trailers first, then teasers, newest first. */
+export function pickTrailer(videos: Video[] = []): string | null {
+  const yt = videos.filter((v) => v.site === "YouTube" && /^[A-Za-z0-9_-]{6,20}$/.test(v.key) && (v.type === "Trailer" || v.type === "Teaser"));
+  const score = (v: Video) => (v.type === "Trailer" ? 4 : 0) + (v.official ? 2 : 0) + (!v.iso_639_1 || v.iso_639_1 === "en" ? 1 : 0);
+  yt.sort((a, b) => score(b) - score(a) || (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+  return yt[0]?.key ?? null;
+}
 
 export function toTitle(kind: "films" | "tv", d: Details): TmdbTitle | null {
   const name = (kind === "films" ? d.title : d.name)?.trim();
@@ -89,6 +104,13 @@ export function toTitle(kind: "films" | "tv", d: Details): TmdbTitle | null {
     key, kind, tmdbId: d.id, wikidata: wd, name, slug: slugify(year ? `${name} ${year}` : name) || key.toLowerCase(),
     year, date, subtitle: parts.join(" · "), overview: (d.overview ?? "").slice(0, 1200),
     poster: d.poster_path ? `${TMDB_IMG}${d.poster_path}` : null, popularity: d.popularity ?? 0,
+    media: {
+      backdrop: d.backdrop_path ? `${TMDB_BACKDROP}${d.backdrop_path}` : null,
+      trailer: pickTrailer(d.videos?.results),
+      genres: (d.genres ?? []).map((g) => g.name).slice(0, 4),
+      runtime: kind === "films" ? d.runtime || null : d.episode_run_time?.[0] || null,
+      seasons: kind === "tv" ? d.number_of_seasons ?? null : null,
+    },
   };
 }
 
@@ -100,7 +122,7 @@ export async function fetchTitles(kind: "films" | "tv", f: Fetch = fetch, concur
     while (i < ids.length) {
       const id = ids[i++];
       try {
-        const d = await get<Details>(`/${t}/${id}`, { language: "en-US", append_to_response: "external_ids,credits" }, f);
+        const d = await get<Details>(`/${t}/${id}`, { language: "en-US", append_to_response: "external_ids,credits,videos", include_video_language: "en,null" }, f);
         const x = toTitle(kind, d); if (x) out.push(x);
       } catch (e) { if ((e as Error).message.includes("401")) throw e; }
     }

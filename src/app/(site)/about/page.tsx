@@ -39,7 +39,7 @@ export default function About() {
         Signed-in readers can back up to {VOTES_PER_CHART} entries per chart each month. Backs are shown as a share
         of voters next to each entry. They are a fan signal only and do not change the rank.
       </p>
-      <h2>Data and credits</h2>
+      <h2 id="credits">Data and credits</h2>
       <p>
         Film and TV data and posters: <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>. Book data and
         covers: <a href="https://openlibrary.org/" rel="noopener">Open Library</a>. People and games:{" "}

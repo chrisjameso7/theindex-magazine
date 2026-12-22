@@ -27,7 +27,7 @@ const yesterday = process.env.INDEX_TODAY ? addDays(process.env.INDEX_TODAY, -1)
 const refreshLists = fixture || new Date().getUTCDay() === 1 || process.env.INDEX_REFRESH_PEOPLE === "1";
 const problems: string[] = [];
 
-type Item = { kind: Kind; key: string; name: string; slug: string; title: string; links: number; subtitle?: string | null; year?: number | null; overview?: string | null; ext?: string | null; image?: string | null; credit?: string | null; page?: string | null };
+type Item = { kind: Kind; key: string; name: string; slug: string; title: string; links: number; subtitle?: string | null; year?: number | null; overview?: string | null; ext?: string | null; image?: string | null; credit?: string | null; page?: string | null; media?: Record<string, unknown> | null };
 
 async function ensureSchema() {
   await db.query(`
@@ -36,7 +36,8 @@ async function ensureSchema() {
     ALTER TABLE lumiere_index.idx_people
       ADD COLUMN IF NOT EXISTS image_url text, ADD COLUMN IF NOT EXISTS image_credit text, ADD COLUMN IF NOT EXISTS image_page text,
       ADD COLUMN IF NOT EXISTS image_checked_at timestamptz, ADD COLUMN IF NOT EXISTS subtitle text, ADD COLUMN IF NOT EXISTS year integer,
-      ADD COLUMN IF NOT EXISTS overview text, ADD COLUMN IF NOT EXISTS ext_id text, ADD COLUMN IF NOT EXISTS last_seen date;
+      ADD COLUMN IF NOT EXISTS overview text, ADD COLUMN IF NOT EXISTS ext_id text, ADD COLUMN IF NOT EXISTS last_seen date,
+      ADD COLUMN IF NOT EXISTS media jsonb;
     CREATE TABLE IF NOT EXISTS lumiere_index.idx_signals (
       key text NOT NULL, day date NOT NULL, source text NOT NULL, value real NOT NULL, PRIMARY KEY (key, day, source));
     CREATE TABLE IF NOT EXISTS lumiere_index.idx_week (
@@ -75,10 +76,10 @@ async function saveItems(items: Item[], kinds: Kind[], replace: boolean) {
     for (let i = 0; i < items.length; i += 400) {
       const c = items.slice(i, i + 400);
       await db.query(
-        `INSERT INTO lumiere_index.idx_people (kind, qid, name, slug, title, links, subtitle, year, overview, ext_id, active, last_seen, image_url, image_credit, image_page)
-         SELECT k, q, n, s, t, l, sub, y, o, e, true, $14::date, NULLIF(im, ''), NULLIF(cr, ''), NULLIF(pg, '')
-         FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::int[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[])
-           AS x(k, q, n, s, t, l, sub, y, o, e, im, cr, pg)
+        `INSERT INTO lumiere_index.idx_people (kind, qid, name, slug, title, links, subtitle, year, overview, ext_id, active, last_seen, image_url, image_credit, image_page, media)
+         SELECT k, q, n, s, t, l, sub, y, o, e, true, $14::date, NULLIF(im, ''), NULLIF(cr, ''), NULLIF(pg, ''), md
+         FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::text[], $8::int[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $15::jsonb[])
+           AS x(k, q, n, s, t, l, sub, y, o, e, im, cr, pg, md)
          ON CONFLICT (kind, qid) DO UPDATE SET name = EXCLUDED.name,
            title = CASE WHEN EXCLUDED.title = '' THEN lumiere_index.idx_people.title ELSE EXCLUDED.title END,
            links = EXCLUDED.links, subtitle = COALESCE(EXCLUDED.subtitle, lumiere_index.idx_people.subtitle),
@@ -86,10 +87,12 @@ async function saveItems(items: Item[], kinds: Kind[], replace: boolean) {
            ext_id = COALESCE(EXCLUDED.ext_id, lumiere_index.idx_people.ext_id), active = true, last_seen = EXCLUDED.last_seen, updated_at = now(),
            image_url = COALESCE(EXCLUDED.image_url, lumiere_index.idx_people.image_url),
            image_credit = COALESCE(EXCLUDED.image_credit, lumiere_index.idx_people.image_credit),
-           image_page = COALESCE(EXCLUDED.image_page, lumiere_index.idx_people.image_page)`,
+           image_page = COALESCE(EXCLUDED.image_page, lumiere_index.idx_people.image_page),
+           media = CASE WHEN EXCLUDED.media IS NULL THEN lumiere_index.idx_people.media ELSE COALESCE(lumiere_index.idx_people.media, '{}'::jsonb) || EXCLUDED.media END`,
         [c.map((x) => x.kind), c.map((x) => x.key), c.map((x) => x.name), c.map((x) => x.slug), c.map((x) => x.title ?? ""), c.map((x) => x.links ?? 0),
          c.map((x) => x.subtitle ?? null), c.map((x) => x.year ?? null), c.map((x) => x.overview ?? null), c.map((x) => x.ext ?? null),
-         c.map((x) => x.image ?? ""), c.map((x) => x.credit ?? ""), c.map((x) => x.page ?? ""), yesterday],
+         c.map((x) => x.image ?? ""), c.map((x) => x.credit ?? ""), c.map((x) => x.page ?? ""), yesterday,
+         c.map((x) => (x.media ? JSON.stringify(x.media) : null))],
       );
     }
     await db.query("COMMIT");
@@ -122,7 +125,7 @@ try {
     try {
       const games: Game[] = fixture ? (await import("../tests/fixtures/index-people")).fixtureGames : await fetchGames();
       console.log(`Games: ${games.length}`);
-      if (fixture || games.length >= 50) await saveItems(games.map((g) => ({ kind: "games" as const, key: g.qid, name: g.name, slug: g.slug, title: g.title, links: g.links, subtitle: g.subtitle, year: g.year })), ["games"], true);
+      if (fixture || games.length >= 50) await saveItems(games.map((g) => ({ kind: "games" as const, key: g.qid, name: g.name, slug: g.slug, title: g.title, links: g.links, subtitle: g.subtitle, year: g.year, media: g.trailer ? { trailer: g.trailer } : null })), ["games"], true);
       else problems.push("too few games");
     } catch (e) { problems.push("games list: " + (e as Error).message.slice(0, 80)); }
   }
@@ -139,7 +142,7 @@ try {
       await saveItems(titles.map((t) => ({
         kind, key: t.key, name: t.name, slug: t.slug, title: (t.wikidata && wiki.get(t.wikidata)) || "", links: 0, subtitle: t.subtitle, year: t.year,
         overview: t.overview, ext: String(t.tmdbId), image: t.poster, credit: t.poster ? "TMDB" : null,
-        page: `https://www.themoviedb.org/${kind === "films" ? "movie" : "tv"}/${t.tmdbId}`,
+        page: `https://www.themoviedb.org/${kind === "films" ? "movie" : "tv"}/${t.tmdbId}`, media: t.media,
       })), [kind], false);
       await saveSignals("tmdb", titles.map((t) => ({ key: t.key, value: t.popularity })));
       await db.query(`UPDATE lumiere_index.idx_people SET active = false WHERE kind = $1 AND (last_seen IS NULL OR last_seen < $2::date)`, [kind, addDays(yesterday, -21)]);

@@ -229,19 +229,20 @@ export async function fetchPhotos(qids: string[], f: Fetch = fetch, width = 360)
 }
 
 // ---------- Games (Wikidata + Wikipedia readers) ----------
-export type Game = { qid: string; name: string; slug: string; title: string; links: number; year: number | null; subtitle: string };
+export type Game = { qid: string; name: string; slug: string; title: string; links: number; year: number | null; subtitle: string; trailer: string | null };
 
 function gamesQuery(sinceYear: number, minLinks: number, limit: number, titles?: string[]) {
   const filter = titles
     ? `VALUES ?title { ${titles.map((t) => JSON.stringify(t) + "@en").join(" ")} }`
     : `?p wdt:P577 ?d. FILTER(YEAR(?d) >= ${sinceYear}) FILTER(?links >= ${minLinks})`;
-  return `SELECT ?p ?name ?links ?title (MIN(?date) AS ?first) (SAMPLE(?devName) AS ?dev) WHERE {
+  return `SELECT ?p ?name ?links ?title (MIN(?date) AS ?first) (SAMPLE(?devName) AS ?dev) (SAMPLE(?yt) AS ?video) WHERE {
   ${filter}
   ?p wdt:P31 wd:Q7889; wikibase:sitelinks ?links.
   ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
   ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
   OPTIONAL { ?p wdt:P577 ?date. }
   OPTIONAL { ?p wdt:P178 ?devItem. ?devItem rdfs:label ?devName. FILTER(LANG(?devName) = "en") }
+  OPTIONAL { ?p wdt:P1651 ?yt. }
 } GROUP BY ?p ?name ?links ?title ${titles ? "" : `ORDER BY DESC(?links) LIMIT ${limit}`}`;
 }
 
@@ -254,6 +255,7 @@ function toGames(rows: Record<string, { value: string }>[]): Game[] {
     out.set(id, {
       qid: id, name: r.name.value, slug: slugify(r.name.value) || id.toLowerCase(), title: r.title.value, links: Number(r.links.value), year,
       subtitle: [year ? String(year) : null, r.dev?.value ? `By ${r.dev.value}` : null].filter(Boolean).join(" · "),
+      trailer: r.video?.value && /^[A-Za-z0-9_-]{6,20}$/.test(r.video.value) ? r.video.value : null,
     });
   }
   return [...out.values()];

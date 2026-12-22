@@ -15,8 +15,10 @@ const secret = () => {
 };
 export const currentMonth = () => monthOf(nyDay());
 
+export type Media = { backdrop?: string | null; trailer?: string | null; genres?: string[]; runtime?: number | null; seasons?: number | null };
 export type WeekRow = {
-  key: string; name: string; slug: string; subtitle: string | null; image: string | null; credit: string | null;
+  media: Media;
+  key: string; name: string; slug: string; subtitle: string | null; overview: string | null; image: string | null; credit: string | null;
   rank: number; lastWeek: number | null; peak: number; weeks: number; votes: number;
 };
 
@@ -39,8 +41,8 @@ export async function weekChart(kind: Kind, week: string, limit = 100): Promise<
   if (!isKind(kind) || !isWeek(week)) return { rows: [], voters: 0 };
   const month = currentMonth();
   try {
-    const rows = await q<{ key: string; name: string; slug: string; subtitle: string | null; image_url: string | null; image_credit: string | null; rank: number; last_week: number | null; peak: number; weeks: number; votes: number }>(sql`
-      SELECT w.key, p.name, p.slug, p.subtitle, p.image_url, p.image_credit, w.rank,
+    const rows = await q<{ key: string; name: string; slug: string; subtitle: string | null; overview: string | null; image_url: string | null; image_credit: string | null; rank: number; last_week: number | null; peak: number; weeks: number; votes: number; media: Media | null }>(sql`
+      SELECT w.key, p.name, p.slug, p.subtitle, p.overview, p.image_url, p.image_credit, w.rank, to_jsonb(p) -> 'media' AS media,
         (SELECT l.rank FROM lumiere_index.idx_week l WHERE l.kind = w.kind AND l.key = w.key AND l.week = w.week - 7) AS last_week,
         (SELECT min(h.rank) FROM lumiere_index.idx_week h WHERE h.kind = w.kind AND h.key = w.key AND h.week <= w.week) AS peak,
         (SELECT count(*)::int FROM lumiere_index.idx_week h WHERE h.kind = w.kind AND h.key = w.key AND h.week <= w.week) AS weeks,
@@ -50,7 +52,7 @@ export async function weekChart(kind: Kind, week: string, limit = 100): Promise<
       ORDER BY w.rank`);
     const v = await q<{ n: number }>(sql`SELECT count(DISTINCT voter_id)::int AS n FROM lumiere_index.idx_votes WHERE month = ${month} AND kind = ${kind}`);
     return {
-      rows: rows.map((r) => ({ key: r.key, name: r.name, slug: r.slug, subtitle: r.subtitle, image: r.image_url, credit: r.image_credit, rank: r.rank, lastWeek: r.last_week, peak: r.peak, weeks: r.weeks, votes: r.votes })),
+      rows: rows.map((r) => ({ key: r.key, name: r.name, slug: r.slug, subtitle: r.subtitle, overview: r.overview, image: r.image_url, credit: r.image_credit, rank: r.rank, lastWeek: r.last_week, peak: r.peak, weeks: r.weeks, votes: r.votes, media: r.media ?? {} })),
       voters: v[0]?.n ?? 0,
     };
   } catch { return { rows: [], voters: 0 }; }
@@ -68,8 +70,8 @@ export async function hub(n = 5): Promise<{ kind: Kind; week: string | null; row
 export async function item(kind: Kind, slug: string) {
   if (!isKind(kind) || !/^[a-z0-9-]{1,120}$/.test(slug)) return null;
   try {
-    const p = await q<{ qid: string; name: string; title: string; subtitle: string | null; overview: string | null; year: number | null; image_url: string | null; image_credit: string | null; image_page: string | null; ext_id: string | null }>(sql`
-      SELECT qid, name, title, subtitle, overview, year, image_url, image_credit, image_page, ext_id FROM lumiere_index.idx_people WHERE kind = ${kind} AND slug = ${slug}`);
+    const p = await q<{ qid: string; name: string; title: string; subtitle: string | null; overview: string | null; year: number | null; image_url: string | null; image_credit: string | null; image_page: string | null; ext_id: string | null; media: Media | null }>(sql`
+      SELECT qid, name, title, subtitle, overview, year, image_url, image_credit, image_page, ext_id, to_jsonb(x) -> 'media' AS media FROM lumiere_index.idx_people x WHERE kind = ${kind} AND slug = ${slug}`);
     if (!p[0]) return null;
     const key = p[0].qid;
     const weeks = await q<{ week: string; rank: number }>(sql`SELECT to_char(week, 'YYYY-MM-DD') AS week, rank FROM lumiere_index.idx_week WHERE kind = ${kind} AND key = ${key} ORDER BY week DESC LIMIT 26`);
@@ -80,7 +82,7 @@ export async function item(kind: Kind, slug: string) {
       (SELECT count(*)::int FROM lumiere_index.idx_votes WHERE month = ${month} AND kind = ${kind} AND qid = ${key}) AS mine,
       (SELECT count(DISTINCT voter_id)::int FROM lumiere_index.idx_votes WHERE month = ${month} AND kind = ${kind}) AS all`);
     const latest = await latestWeek(kind);
-    return { ...p[0], key, kind, slug, weeks, days, latest, votes: votes[0]?.mine ?? 0, voters: votes[0]?.all ?? 0 };
+    return { ...p[0], media: p[0].media ?? {}, key, kind, slug, weeks, days, latest, votes: votes[0]?.mine ?? 0, voters: votes[0]?.all ?? 0 };
   } catch { return null; }
 }
 

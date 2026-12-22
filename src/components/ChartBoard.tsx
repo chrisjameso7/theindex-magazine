@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { movement, VOTES_PER_CHART, type Kind } from "@/people/core";
+import { TrailerButton } from "./Trailer";
 
 
 export function SignInForm({ compactForm = false }: { compactForm?: boolean }) {
@@ -29,7 +30,7 @@ export function SignInForm({ compactForm = false }: { compactForm?: boolean }) {
   );
 }
 
-export type ChartRow = { key: string; name: string; slug: string; subtitle: string | null; image: string | null; rank: number; lastWeek: number | null; peak: number; weeks: number; votes: number };
+export type ChartRow = { trailer?: string | null; key: string; name: string; slug: string; subtitle: string | null; image: string | null; rank: number; lastWeek: number | null; peak: number; weeks: number; votes: number };
 
 export default function ChartBoard({ kind, rows, voters, mine, signedIn, current, people }: { kind: Kind; rows: ChartRow[]; voters: number; mine: string[]; signedIn: boolean; current: boolean; people: boolean }) {
   const [backed, setBacked] = useState<string[]>(mine);
@@ -81,16 +82,19 @@ export default function ChartBoard({ kind, rows, voters, mine, signedIn, current
                 <span className="ch-rank">{r.rank}</span>
                 <span className={`ch-move is-${mv.tone}`} aria-label={mv.tone === "up" ? `Up ${r.lastWeek! - r.rank}` : mv.tone === "down" ? `Down ${r.rank - r.lastWeek!}` : mv.label}>{mv.label}</span>
               </span>
-              <Link className="ch-title" href={`/charts/${kind}/${r.slug}`}>
-                <span className={people ? "ch-face" : "ch-poster"} aria-hidden>
-                  {r.image ? <img src={r.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span>{r.name.slice(0, 1)}</span>}
+              <div className="ch-title">
+                <span className={people ? "ch-face" : "ch-poster"}>
+                  <Link href={`/charts/${kind}/${r.slug}`} tabIndex={-1} aria-hidden>
+                    {r.image ? <img src={r.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <span>{r.name.slice(0, 1)}</span>}
+                  </Link>
+                  {r.trailer && <span className="ch-play"><TrailerButton videoKey={r.trailer} title={r.name} variant="icon" /></span>}
                 </span>
-                <span className="ch-words">
+                <Link className="ch-words" href={`/charts/${kind}/${r.slug}`}>
                   <b>{r.name}</b>
                   {r.subtitle && <small>{r.subtitle}</small>}
                   {share > 0 && <small className="ch-fans">{share}% of voters back this</small>}
-                </span>
-              </Link>
+                </Link>
+              </div>
               <span className="ch-num" data-label="Last">{r.lastWeek ?? "–"}</span>
               <span className="ch-num" data-label="Peak">{r.peak}</span>
               <span className="ch-num" data-label="Wks">{r.weeks}</span>

@@ -79,3 +79,15 @@ test("Open Library trending: positions become points, covers become URLs", async
   assert.equal(books[0].subtitle, "By A. Writer and others · First published 2024");
   assert.equal(books[1].cover, null);
 });
+
+test("trailer pick: official English trailers beat teasers and clips", async () => {
+  const { pickTrailer } = await import("../src/charts/tmdb");
+  assert.equal(pickTrailer([
+    { key: "clip1234567", site: "YouTube", type: "Clip" },
+    { key: "teaser12345", site: "YouTube", type: "Teaser", official: true },
+    { key: "trailerFR12", site: "YouTube", type: "Trailer", official: true, iso_639_1: "fr" },
+    { key: "trailerEN12", site: "YouTube", type: "Trailer", official: true, iso_639_1: "en" },
+    { key: "vimeo123456", site: "Vimeo", type: "Trailer", official: true },
+  ]), "trailerEN12");
+  assert.equal(pickTrailer([]), null);
+});

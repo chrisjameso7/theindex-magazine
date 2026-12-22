@@ -16,17 +16,21 @@ import type { TmdbTitle } from "../../src/charts/tmdb";
 import type { Book } from "../../src/charts/openlibrary";
 
 const games = ["Grand Theft Auto VI", "Ghost of Yōtei", "Hollow Knight: Silksong", "Death Stranding 2", "Clair Obscur: Expedition 33", "Elden Ring Nightreign", "Mario Kart World", "Split Fiction", "Monster Hunter Wilds", "Kingdom Come: Deliverance II", "Battlefield 6", "Minecraft"];
-export const fixtureGames: Game[] = games.map((name, i) => ({ qid: "QG" + i, name, slug: slugify(name), title: name, links: 80 - i, year: i === 11 ? 2011 : 2025, subtitle: i === 11 ? "2011 · By Mojang Studios" : "2025" }));
+export const fixtureGames: Game[] = games.map((name, i) => ({ qid: "QG" + i, name, slug: slugify(name), title: name, links: 80 - i, year: i === 11 ? 2011 : 2025, subtitle: i === 11 ? "2011 · By Mojang Studios" : "2025", trailer: i % 2 ? null : "aqz-KE-bpKQ" }));
 
 const films = [["Avengers: Doomsday", 2026, "Anthony Russo and Joe Russo"], ["Dune: Part Three", 2026, "Denis Villeneuve"], ["Shrek 5", 2026, "Walt Dohrn"], ["The Debut", 2026, "Jesse Eisenberg"], ["Bad Day", 2026, "Jake Szymanski"], ["Home Alone", 1990, "Chris Columbus"], ["Wicked: For Good", 2025, "Jon M. Chu"], ["Zootopia 2", 2025, "Jared Bush"], ["Avatar: Fire and Ash", 2025, "James Cameron"], ["Marty Supreme", 2025, "Josh Safdie"]] as const;
 const shows = [["Pride and Prejudice", 2026, "Dolly Alderton"], ["Stranger Things", 2016, "The Duffer Brothers"], ["The White Lotus", 2021, "Mike White"], ["Wednesday", 2022, "Alfred Gough"], ["The Last of Us", 2023, "Craig Mazin"], ["Severance", 2022, "Dan Erickson"], ["Squid Game", 2021, "Hwang Dong-hyuk"], ["The Bear", 2022, "Christopher Storer"], ["Andor", 2022, "Tony Gilroy"], ["Slow Horses", 2022, "Will Smith"]] as const;
+// Local-only placeholder art (gradients), so layouts can be checked offline.
+const art = (hue: number, w: number, h: number, label: string) =>
+  "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},70%,45%)"/><stop offset="1" stop-color="hsl(${(hue + 60) % 360},60%,12%)"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><text x="50%" y="55%" font-family="Georgia" font-size="${Math.round(w / 9)}" fill="rgba(255,255,255,.55)" text-anchor="middle">${label.replace(/&/g, "and")}</text></svg>`);
 export function fixtureTitles(kind: "films" | "tv"): TmdbTitle[] {
   const list = kind === "films" ? films : shows;
   return list.map(([name, year, by], i) => ({
     key: i % 3 === 2 ? `tmdb-${kind === "films" ? "m" : "t"}${1000 + i}` : `Q${kind === "films" ? 9100 : 9200}${i}`,
     kind, tmdbId: 1000 + i, wikidata: i % 3 === 2 ? null : `Q${kind === "films" ? 9100 : 9200}${i}`, name, slug: slugify(`${name} ${year}`), year, date: `${year}-06-01`,
     subtitle: `${year} · ${kind === "films" ? "Directed" : "Created"} by ${by}`, overview: `A made-up summary for ${name}, used only for local testing of The Index.`,
-    poster: null, popularity: 400 - i * 30,
+    poster: art(i * 37, 342, 513, name.split(":")[0]), popularity: 400 - i * 30,
+    media: { backdrop: art(i * 37 + 20, 1280, 720, name), trailer: i % 4 === 3 ? null : "aqz-KE-bpKQ", genres: ["Drama", "Adventure"], runtime: kind === "films" ? 118 + i : 52, seasons: kind === "tv" ? 1 + (i % 4) : null },
   }));
 }
 

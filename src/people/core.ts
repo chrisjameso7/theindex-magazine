@@ -3,8 +3,8 @@
 
 export type Kind = "films" | "tv" | "books" | "games" | "actors" | "music";
 export const KINDS: { key: Kind; label: string; size: number; noun: string; source: string }[] = [
-  { key: "films", label: "Films", size: 50, noun: "film", source: "TMDB popularity and Wikipedia readers" },
-  { key: "tv", label: "TV", size: 50, noun: "show", source: "TMDB popularity and Wikipedia readers" },
+  { key: "films", label: "Films", size: 50, noun: "film", source: "what people are watching and reading about" },
+  { key: "tv", label: "TV", size: 50, noun: "show", source: "what people are watching and reading about" },
   { key: "books", label: "Books", size: 50, noun: "book", source: "Open Library’s trending reads" },
   { key: "games", label: "Games", size: 50, noun: "game", source: "Wikipedia readers" },
   { key: "actors", label: "Actors", size: 100, noun: "actor", source: "Wikipedia readers" },
