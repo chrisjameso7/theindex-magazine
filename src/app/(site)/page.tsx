@@ -1,132 +1,97 @@
 import Link from "next/link";
-import {
-  storyList,
-  populated,
-  type Media,
-  type Section,
-  type Contributor,
-} from "@/lib/publication";
-import BrandLogo from "@/components/BrandLogo";
-import CoverStory from "@/components/CoverStory";
-import StoryCard from "@/components/StoryCard";
+import Feature, { featureOf } from "@/components/Feature";
+import NewsletterSignup from "@/components/NewsletterSignup";
+import PosterCard from "@/components/PosterCard";
+import Movers from "@/components/Movers";
+import ShareCard from "@/components/ShareCard";
+import Rail from "@/components/Rail";
+import Ticker from "@/components/Ticker";
+import { cardVersion, kindInfo, pickMovers, PEOPLE_KINDS, weekLabel } from "@/people/core";
+import { hub, latestWeek } from "@/people/data";
+import { brand } from "@/lib/brand";
+
 export const dynamic = "force-dynamic";
-export const metadata = { alternates: { canonical: "/" } };
-export default async function Home() {
-  const [latest, featured] = await Promise.all([
-    storyList({ limit: 17 }),
-    storyList({ featured: true, limit: 1 }),
-  ]);
-  const lead = featured.docs[0] || latest.docs[0];
-  const rest = latest.docs.filter((a) => a.id !== lead?.id);
-  const slides = (lead ? [lead, ...rest.slice(0, 3)] : []).map((story) => ({
-    id: story.id,
-    slug: story.slug,
-    title: story.title,
-    standfirst: story.standfirst,
-    label: populated<Section>(story.section)?.name || story.format,
-    authors:
-      story.contributors
-        ?.map((a) => populated<Contributor>(a)?.name)
-        .filter(Boolean)
-        .join(", ") || "",
-    publishedAt: story.publishedAt,
-    media: populated<Media>(story.hero),
-  }));
+export function generateMetadata() {
+  const card = `/share/number-ones/wide?v=${cardVersion()}`;
+  return {
+    alternates: { canonical: "/" },
+    openGraph: { title: brand.fullName, description: brand.description, images: [{ url: card, width: 1200, height: 630, alt: "This week’s number ones" }] },
+    twitter: { card: "summary_large_image" as const, images: [card] },
+  };
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ signedin?: string }> }) {
+  const { signedin } = await searchParams;
+  const [full, week] = await Promise.all([hub(100), latestWeek()]);
+  const all = full.flatMap((c) => c.rows.map((r) => ({ ...r, kind: c.kind, size: kindInfo(c.kind).size })));
+  const movers = pickMovers(all);
+  const ticker = all
+    .filter((r) => r.rank <= 20 && (r.lastWeek == null || r.lastWeek !== r.rank))
+    .sort((a, b) => Math.abs((b.lastWeek ?? b.rank + 15) - b.rank) - Math.abs((a.lastWeek ?? a.rank + 15) - a.rank))
+    .slice(0, 18)
+    .map((r) => ({ kind: r.kind, row: r }));
+  const charts = full.map((c) => ({ ...c, rows: c.rows.slice(0, 10) }));
+  const lead = charts.find((c) => c.rows[0]);
+  const ones = charts.filter((c) => c.rows[0] && c !== lead);
+
   return (
-    <main
-      id="main-content"
-      className={`cover-edition ${lead ? "cover-edition--populated" : ""}`}
-    >
-      {lead ? (
-        <CoverStory slides={slides} />
-      ) : (
-        <section className="first-edition">
-          <div className="edition-intro-copy">
-            <p className="eyebrow">Entertainment. Culture. In focus.</p>
-            <h1>
-              News that
-              <br />
-              matters<span>.</span>
-            </h1>
-            <p className="edition-deck">
-              The people. The work. The stories behind it.
-            </p>
-            <p className="empty-edition">
-              Our first stories will appear here as they are published.
-            </p>
-            <Link className="cover-read" href="/about">
-              Meet Lumière Index <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-          <div className="edition-brand-panel" aria-hidden="true">
-            <span className="edition-number">L / I — 001</span>
-            <BrandLogo light />
-            <p>
-              ENTERTAINMENT.
-              <br />
-              CULTURE.
-              <br />
-              EVERYTHING IN BETWEEN.
-            </p>
-            <span className="edition-panel-tag">
-              AN INDEPENDENT POINT OF VIEW
-            </span>
-          </div>
+    <main id="main-content" className="home">
+      <Ticker items={ticker} />
+      <div className="wrap">
+      {signedin && <p className="ix-flash">You’re signed in. Open any chart and tap Back on up to three favourites a month.</p>}
+      <header className="home-head">
+        <h1>This week’s charts <span className="beta-badge">Beta</span></h1>
+        <p>{week ? `${weekLabel(week)}. ` : ""}Films, TV, books, games, actors and music, updated every morning.</p>
+        {lead && <ShareCard card="number-ones" name="the number ones" path="/" query={`?v=${cardVersion()}`} label="Share the number ones" text="This week’s number ones on The Index." />}
+      </header>
+
+      {lead && <Feature kind={lead.kind} item={featureOf(lead.kind, lead.rows[0], `No. 1 in ${kindInfo(lead.kind).label}`)} />}
+
+      <Movers items={movers} />
+
+      {ones.length > 0 && (
+        <section className="ones" aria-labelledby="ones">
+          <h2 id="ones" className="sec-title">Number ones</h2>
+          <ul>
+            {ones.map((c) => {
+              const r = c.rows[0];
+              return (
+                <li key={c.kind} data-kind={c.kind}>
+                  <Link href={`/charts/${c.kind}/${r.slug}`}>
+                    <span className={`ones-pic${PEOPLE_KINDS.includes(c.kind) ? " is-person" : ""}`}>{r.image && <img src={r.image} alt="" loading="lazy" referrerPolicy="no-referrer" />}</span>
+                    <span><small>{kindInfo(c.kind).label}</small><b>{r.name}</b></span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
-      <div className="editorial-body cover-content">
-        {rest.length > 0 && (
-          <section aria-label="Latest stories" className="cover-latest">
-            <div className="section-topline">
-              <h2>Latest stories</h2>
-              <Link href="/search">All stories →</Link>
+
+      {charts.map((c) => {
+        const k = kindInfo(c.kind);
+        const people = PEOPLE_KINDS.includes(c.kind);
+        return (
+          <section key={c.kind} className="row" data-kind={c.kind} aria-labelledby={`r-${c.kind}`}>
+            <div className="row-head">
+              <h2 id={`r-${c.kind}`} className="sec-title"><span className="kind-dot" aria-hidden />{k.label}</h2>
+              <Link href={`/charts/${c.kind}`}>Top {k.size}</Link>
             </div>
-            <div className="cover-grid">
-              {rest.slice(0, 4).map((a) => (
-                <StoryCard key={a.id} story={a} cover />
-              ))}
-            </div>
+            {c.rows.length ? (
+              <Rail label={`Top 10 ${k.label}`}>{c.rows.map((r) => <PosterCard key={r.key} kind={c.kind} row={r} people={people} />)}</Rail>
+            ) : <p className="ch-empty">The first {k.label.toLowerCase()} chart is on its way.</p>}
           </section>
-        )}
-        <div
-          className={`edition-bottom ${rest[4] ? "" : "edition-bottom--single"}`}
-        >
-          {rest[4] && (
-            <section
-              className="edition-feature"
-              aria-label="More from the newsroom"
-            >
-              <StoryCard story={rest[4]} />
-            </section>
-          )}
-          <aside className="publication-note">
-            <p className="eyebrow">Lumière Index</p>
-            <h2>A closer look at the stories shaping culture.</h2>
-            <p>
-              News, features, interviews and analysis. Read our editorial
-              standards and find out how to reach the newsroom.
-            </p>
-            <Link className="text-link" href="/standards">
-              Our editorial standards →
-            </Link>
-            <Link className="text-link" href="/contact">
-              Contact the newsroom →
-            </Link>
-          </aside>
+        );
+      })}
+
+      <section className="grid-promo" aria-labelledby="grid-title">
+        <div>
+          <h2 id="grid-title">The Grid</h2>
+          <p>A daily film puzzle. Nine squares, one film for each.</p>
         </div>
-        {rest.length > 5 && (
-          <section className="home-section">
-            <div className="section-topline">
-              <h2>More from Lumière</h2>
-              <Link href="/search">All stories →</Link>
-            </div>
-            <div className="news-grid">
-              {rest.slice(5).map((a) => (
-                <StoryCard key={a.id} story={a} />
-              ))}
-            </div>
-          </section>
-        )}
+        <Link className="btn btn--primary" href="/grid">Play today’s Grid</Link>
+      </section>
+      <NewsletterSignup />
       </div>
     </main>
   );

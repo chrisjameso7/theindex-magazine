@@ -1,12 +1,13 @@
 export const brand = {
-  name: 'Lumière Index',
-  tagline: 'News that matters.',
-  operator:'Lumiere Media and Entertainment Technologies',
+  name: 'The Index',
+  fullName: 'The Index by Lumière',
+  tagline: 'The charts for film, TV, books and games.',
+  operator:'Lumiere Media',
   founder:'Chris James',
   contactEmail:'contact@lumiereindex.com',
   privacyEmail:'privacy@lumiereindex.com',
   domain: 'lumiereindex.com',
-  description: 'An entertainment and pop-culture newsroom.',
+  description: 'Weekly charts for films, TV shows, books and games, and the actors and musicians behind them. Ranked from real data, updated every day.',
 } as const;
 
 export function siteURL(value = process.env.NEXT_PUBLIC_SITE_URL): URL {

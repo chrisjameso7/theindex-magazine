@@ -1,9 +1,16 @@
 export const editorialNavigation = [
-  { label: "Latest", href: "/", slug: "" },
-  { label: "Celebrity", href: "/sections/celebrity", slug: "celebrity" },
-  { label: "Film & TV", href: "/sections/film-tv", slug: "film-tv" },
-  { label: "Music", href: "/sections/music", slug: "music" },
-  { label: "Culture", href: "/sections/culture", slug: "culture" },
-  { label: "Exclusives", href: "/sections/exclusives", slug: "exclusives" },
-  { label: "Features", href: "/sections/features", slug: "features" },
+  { label: "Films", href: "/charts/films", slug: "films" },
+  { label: "TV", href: "/charts/tv", slug: "tv" },
+  { label: "Books", href: "/charts/books", slug: "books" },
+  { label: "Games", href: "/charts/games", slug: "games" },
+  { label: "Actors", href: "/charts/actors", slug: "actors" },
+  { label: "Music", href: "/charts/music", slug: "music" },
+  { label: "The Grid", href: "/grid", slug: "grid" },
 ] as const;
+export const verdicts = {
+  obsessed: { label: "Obsessed", tone: "highlight" },
+  "on-repeat": { label: "On repeat", tone: "outline" },
+  fine: { label: "It’s fine", tone: "dashed" },
+  skip: { label: "Skip", tone: "ink" },
+} as const;
+export type VerdictKey = keyof typeof verdicts;
