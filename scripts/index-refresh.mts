@@ -231,12 +231,13 @@ try {
       }
       const end = week === thisWeek ? yesterday : addDays(week, 6);
       const from = addDays(end, -6);
+      // The film "xXx" is left out: most of its Wikipedia traffic is not about the film.
       const { rows } = await db.query<{ key: string; wiki: string | null; tmdb: string | null; points: string | null }>(
         `SELECT p.qid AS key,
            (SELECT avg(v.views) FROM lumiere_index.idx_views v WHERE v.qid = p.qid AND v.day BETWEEN $2::date AND $3::date) AS wiki,
            (SELECT avg(s.value) FROM lumiere_index.idx_signals s WHERE s.key = p.qid AND s.source = 'tmdb' AND s.day BETWEEN $2::date AND $3::date) AS tmdb,
            (SELECT sum(s.value) FROM lumiere_index.idx_signals s WHERE s.key = p.qid AND s.source = 'ol' AND s.day BETWEEN $2::date AND $3::date) AS points
-         FROM lumiere_index.idx_people p WHERE p.kind = $1 AND (p.active OR $4)`, [kind, from, end, week !== thisWeek]);
+         FROM lumiere_index.idx_people p WHERE p.kind = $1 AND (p.active OR $4) AND lower(p.name) <> 'xxx'`, [kind, from, end, week !== thisWeek]);
       // A week is charted one way throughout: with TMDB popularity if we have it, else on readers alone.
       const byTmdb = (kind === "films" || kind === "tv") && rows.some((r) => r.tmdb != null);
       const sig: Signals[] = rows.map((r) => ({

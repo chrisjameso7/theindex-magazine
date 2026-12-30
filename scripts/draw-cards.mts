@@ -30,7 +30,7 @@ const fonts = await Promise.all([
 ]);
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const HOSTS = ["upload.wikimedia.org", "covers.openlibrary.org", "image.tmdb.org"];
+const HOSTS = ["upload.wikimedia.org", "thumb.wikimedia.org", "covers.openlibrary.org", "image.tmdb.org"];
 const pictures = new Map<string, string | null>();
 let missed = 0;
 /** A picture as a small JPEG data URI, or null: a card without a picture is still a good card. */
