@@ -27,6 +27,20 @@ const config: NextConfig = {
       { source: "/the-index/:kind(actors|music)/:slug", destination: "/charts/:kind/:slug", permanent: true },
     ];
   },
+  async rewrites() {
+    // streampad.lumiereindex.com opens the StreamPad page instead of the charts.
+    return {
+      beforeFiles: [
+        {
+          source: "/",
+          has: [{ type: "host" as const, value: "streampad.lumiereindex.com" }],
+          destination: "/streampad-home",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {

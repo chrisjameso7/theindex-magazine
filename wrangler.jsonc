@@ -10,7 +10,8 @@
   "workers_dev": true,
   "routes": [
     { "pattern": "lumiereindex.com", "custom_domain": true },
-    { "pattern": "www.lumiereindex.com", "custom_domain": true }
+    { "pattern": "www.lumiereindex.com", "custom_domain": true },
+    { "pattern": "streampad.lumiereindex.com", "custom_domain": true }
   ],
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "assets": {

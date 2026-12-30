@@ -1,2 +1,6 @@
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
+/streampad/tear/*
+  Cache-Control: public,max-age=604800
+/streampad/img/*
+  Cache-Control: public,max-age=604800
