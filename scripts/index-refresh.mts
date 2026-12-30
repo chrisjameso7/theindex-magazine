@@ -3,18 +3,19 @@
  *
  * 1. Make sure the chart tables exist (safe to run every day).
  * 2. Weekly (Mondays, manual runs, or when empty): who is tracked in Actors, Music and Games (Wikidata).
- * 3. Daily: films and TV from TMDB (popularity, posters, credits); books from Open Library trending.
+ * 3. Daily: films and TV from TMDB (popularity, posters, credits), or from Wikidata when there is no TMDB key;
+ *    books from Open Library trending.
  * 4. Daily: English Wikipedia readers for everything with a Wikipedia page, up to yesterday.
  * 5. Daily: this week's chart for every kind (and last month's/this month's people charts for the fan vote).
  *
- * Needs GRID_DATABASE_URL (or CALL_IT_DATABASE_URL); TMDB_API_KEY or TMDB_READ_TOKEN for films and TV.
+ * Needs GRID_DATABASE_URL (or CALL_IT_DATABASE_URL); TMDB_API_KEY or TMDB_READ_TOKEN adds popularity and posters to films and TV.
  * INDEX_FIXTURE=1 uses made-up local data.
  */
 import pg from "pg";
 import { fetchTitles, hasTmdbKey, type TmdbTitle } from "../src/charts/tmdb";
-import { trendingBooks, type Book } from "../src/charts/openlibrary";
-import { addDays, addMonths, daysInMonth, KINDS, monthOf, PEOPLE_KINDS, rankMonth, scoreChart, utcDay, weekOf, type Kind, type MonthRow, type Signals } from "../src/people/core";
-import { dailyViews, enwikiTitles, fetchGames, fetchPeople, fetchPhotos, pool, type Game, type Person } from "../src/people/sources";
+import { checkedTitle, trendingBooks, type Book } from "../src/charts/openlibrary";
+import { addDays, addMonths, daysInMonth, KINDS, monthOf, PEOPLE_KINDS, rankMonth, scoreChart, slugify, utcDay, weekOf, type Kind, type MonthRow, type Signals } from "../src/people/core";
+import { dailyViews, enwikiTitles, fetchGames, fetchPeople, fetchPhotos, fetchScreen, pool, type Game, type Person } from "../src/people/sources";
 
 const url = (process.env.GRID_DATABASE_URL || process.env.CALL_IT_DATABASE_URL)?.trim();
 if (!url) { console.error("Database URL is not set."); process.exit(1); }
@@ -130,9 +131,18 @@ try {
     } catch (e) { problems.push("games list: " + (e as Error).message.slice(0, 80)); }
   }
 
-  // ---- 3a. Films and TV from TMDB (daily) ----
+  // ---- 3a. Films and TV (daily): TMDB, or Wikidata and Wikipedia readers when there is no key ----
   for (const kind of ["films", "tv"] as const) {
-    if (!fixture && !hasTmdbKey()) { problems.push(`${kind}: no TMDB key`); continue; }
+    if (!fixture && !hasTmdbKey()) {
+      try {
+        const titles = await fetchScreen(kind);
+        console.log(`${kind}: ${titles.length} titles from Wikidata (no TMDB key, so no posters)`);
+        if (titles.length < 40) { problems.push(`${kind}: too few titles`); continue; }
+        await saveItems(titles.map((t) => ({ kind, key: t.qid, name: t.name, slug: t.slug, title: t.title, links: t.links, subtitle: t.subtitle, year: t.year })), [kind], false);
+        await db.query(`UPDATE lumiere_index.idx_people SET active = false WHERE kind = $1 AND (last_seen IS NULL OR last_seen < $2::date)`, [kind, addDays(yesterday, -21)]);
+      } catch (e) { problems.push(`${kind}: ` + (e as Error).message.slice(0, 80)); }
+      continue;
+    }
     try {
       const titles: TmdbTitle[] = fixture ? (await import("../tests/fixtures/index-people")).fixtureTitles(kind) : await fetchTitles(kind);
       console.log(`${kind}: ${titles.length} titles from TMDB`);
@@ -154,6 +164,17 @@ try {
     const books: Book[] = fixture ? (await import("../tests/fixtures/index-people")).fixtureBooks : await trendingBooks();
     console.log(`Books: ${books.length} trending`);
     if (fixture || books.length >= 20) {
+      if (!fixture) {
+        // Check a title against the book's editions when it's new to us or no longer matches the address we gave it.
+        const { rows: known } = await db.query<{ qid: string; slug: string }>(`SELECT qid, slug FROM lumiere_index.idx_people WHERE kind = 'books' AND qid = ANY($1)`, [books.map((b) => b.key)]);
+        const slugs = new Map(known.map((k) => [k.qid, k.slug]));
+        for (const b of books.filter((x) => !slugs.get(x.key)?.startsWith(slugify(x.name)))) {
+          try {
+            const name = await checkedTitle(b.olKey, b.name);
+            if (name !== b.name) { console.log(`Book title corrected: "${b.name}" is "${name}"`); b.slug = b.slug.replace(slugify(b.name), slugify(name)); b.name = name; }
+          } catch (e) { console.warn("Title check skipped:", (e as Error).message.slice(0, 80)); }
+        }
+      }
       await saveItems(books.map((b) => ({ kind: "books" as const, key: b.key, name: b.name, slug: b.slug, title: "", links: 0, subtitle: b.subtitle, year: b.year, ext: b.olKey, image: b.cover, credit: b.cover ? "Open Library" : null, page: `https://openlibrary.org/works/${b.olKey}` })), ["books"], false);
       await saveSignals("ol", books.map((b) => ({ key: b.key, value: b.points })));
       await db.query(`UPDATE lumiere_index.idx_people SET active = false WHERE kind = 'books' AND (last_seen IS NULL OR last_seen < $1::date)`, [addDays(yesterday, -21)]);
@@ -201,7 +222,7 @@ try {
   const thisWeek = weekOf(yesterday);
   for (const { key: kind, size } of KINDS) {
     // Wikipedia-only charts can be rebuilt for past weeks, so "last week" and "weeks on chart" work from day one.
-    const backfill = kind === "actors" || kind === "music" || kind === "games";
+    const backfill = kind === "actors" || kind === "music" || kind === "games" || (!fixture && !hasTmdbKey() && kind !== "books");
     const weeks = backfill ? Array.from({ length: 9 }, (_, i) => addDays(thisWeek, -7 * (8 - i))) : [thisWeek];
     for (const week of weeks) {
       if (week !== thisWeek) {
@@ -216,12 +237,14 @@ try {
            (SELECT avg(s.value) FROM lumiere_index.idx_signals s WHERE s.key = p.qid AND s.source = 'tmdb' AND s.day BETWEEN $2::date AND $3::date) AS tmdb,
            (SELECT sum(s.value) FROM lumiere_index.idx_signals s WHERE s.key = p.qid AND s.source = 'ol' AND s.day BETWEEN $2::date AND $3::date) AS points
          FROM lumiere_index.idx_people p WHERE p.kind = $1 AND (p.active OR $4)`, [kind, from, end, week !== thisWeek]);
+      // A week is charted one way throughout: with TMDB popularity if we have it, else on readers alone.
+      const byTmdb = (kind === "films" || kind === "tv") && rows.some((r) => r.tmdb != null);
       const sig: Signals[] = rows.map((r) => ({
         key: r.key,
         wiki: r.wiki != null ? Number(r.wiki) : undefined,
-        tmdb: kind === "films" || kind === "tv" ? (r.tmdb != null ? Number(r.tmdb) : undefined) : undefined,
+        tmdb: byTmdb && r.tmdb != null ? Number(r.tmdb) : undefined,
         points: kind === "books" ? (r.points != null ? Number(r.points) : undefined) : undefined,
-      })).filter((s) => (kind === "films" || kind === "tv") ? s.tmdb != null : kind === "books" ? s.points != null : (s.wiki ?? 0) > 0);
+      })).filter((s) => byTmdb ? s.tmdb != null : kind === "books" ? s.points != null : (s.wiki ?? 0) > 0);
       if (sig.length < 5) continue;
       const ranked = scoreChart(sig).slice(0, size);
       await db.query("BEGIN");

@@ -3,13 +3,22 @@ import Feature, { featureOf } from "@/components/Feature";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import PosterCard from "@/components/PosterCard";
 import Movers from "@/components/Movers";
+import ShareCard from "@/components/ShareCard";
 import Rail from "@/components/Rail";
 import Ticker from "@/components/Ticker";
-import { kindInfo, pickMovers, PEOPLE_KINDS, weekLabel } from "@/people/core";
+import { cardVersion, kindInfo, pickMovers, PEOPLE_KINDS, weekLabel } from "@/people/core";
 import { hub, latestWeek } from "@/people/data";
+import { brand } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
-export const metadata = { alternates: { canonical: "/" } };
+export function generateMetadata() {
+  const card = `/share/number-ones/wide?v=${cardVersion()}`;
+  return {
+    alternates: { canonical: "/" },
+    openGraph: { title: brand.fullName, description: brand.description, images: [{ url: card, width: 1200, height: 630, alt: "This week’s number ones" }] },
+    twitter: { card: "summary_large_image" as const, images: [card] },
+  };
+}
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signedin?: string }> }) {
   const { signedin } = await searchParams;
@@ -33,6 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       <header className="home-head">
         <h1>This week’s charts <span className="beta-badge">Beta</span></h1>
         <p>{week ? `${weekLabel(week)}. ` : ""}Films, TV, books, games, actors and music, updated every morning.</p>
+        {lead && <ShareCard card="number-ones" name="the number ones" path="/" query={`?v=${cardVersion()}`} label="Share the number ones" text="This week’s number ones on The Index." />}
       </header>
 
       {lead && <Feature kind={lead.kind} item={featureOf(lead.kind, lead.rows[0], `No. 1 in ${kindInfo(lead.kind).label}`)} />}

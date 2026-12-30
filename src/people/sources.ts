@@ -278,6 +278,53 @@ export async function fetchGames(f: Fetch = fetch, now = new Date()): Promise<Ga
   });
 }
 
+// ---------- Films and TV without TMDB (Wikidata + Wikipedia readers) ----------
+export type Screen = { qid: string; name: string; slug: string; title: string; links: number; year: number | null; subtitle: string | null };
+const SCREEN = {
+  // film, feature film, animated film, animated feature film; released (P577), director (P57)
+  films: { types: ["Q11424", "Q24869", "Q202866", "Q29168811"], date: "P577", by: "P57", verb: "Directed" },
+  // TV series, miniseries, animated series, anime series, TV programme; first aired (P580), creator (P170)
+  tv: { types: ["Q5398426", "Q1259759", "Q581714", "Q63952888", "Q15416"], date: "P580", by: "P170", verb: "Created" },
+} as const;
+
+function screenQuery(kind: "films" | "tv", pick: { since: string } | { titles: string[] }) {
+  const k = SCREEN[kind];
+  const recent = "since" in pick;
+  return `SELECT ?p ?name ?links ?title (MIN(?date) AS ?first) (SAMPLE(?byName) AS ?by) WHERE {
+  ${recent
+    ? `?p wdt:${k.date} ?d. FILTER(?d >= "${pick.since}T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTime>)`
+    : `VALUES ?title { ${pick.titles.map((t) => JSON.stringify(t) + "@en").join(" ")} }`}
+  VALUES ?type { ${k.types.map((t) => "wd:" + t).join(" ")} }
+  ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
+  ?p wdt:P31 ?type; wikibase:sitelinks ?links.
+  ${recent ? "FILTER(?links >= 8)" : ""}
+  ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
+  OPTIONAL { ?p wdt:${k.date} ?date. }
+  OPTIONAL { ?p wdt:${k.by} ?byItem. ?byItem rdfs:label ?byName. FILTER(LANG(?byName) = "en") }
+} GROUP BY ?p ?name ?links ?title ${recent ? "ORDER BY DESC(?links) LIMIT 400" : ""}`;
+}
+
+/** Recent films or shows, plus any in Wikipedia's most-read lists lately. Used when there is no TMDB key. */
+export async function fetchScreen(kind: "films" | "tv", f: Fetch = fetch, now = new Date()): Promise<Screen[]> {
+  const rows = await sparql(screenQuery(kind, { since: `${now.getUTCFullYear() - 1}-01-01` }), f, 3, 2);
+  try {
+    const titles = await mostReadTitles(f, now);
+    for (let i = 0; i < titles.length; i += 150) rows.push(...await sparql(screenQuery(kind, { titles: titles.slice(i, i + 150) }), f, 3, 2));
+  } catch (e) { console.warn(`${kind} most-read lists skipped:`, (e as Error).message.slice(0, 80)); }
+  const out = new Map<string, Screen>();
+  for (const r of rows) {
+    const id = qid(r.p.value);
+    if (out.has(id)) continue;
+    const year = r.first?.value ? Number(r.first.value.slice(0, 4)) || null : null;
+    const name = r.name.value;
+    out.set(id, {
+      qid: id, name, slug: slugify(year ? `${name} ${year}` : name) || id.toLowerCase(), title: r.title.value, links: Number(r.links.value), year,
+      subtitle: [year ? String(year) : null, r.by?.value ? `${SCREEN[kind].verb} by ${r.by.value}` : null].filter(Boolean).join(" · ") || null,
+    });
+  }
+  return [...out.values()];
+}
+
 /** English Wikipedia article titles for Wikidata items (films and shows from TMDB). */
 export async function enwikiTitles(qids: string[], f: Fetch = fetch): Promise<Map<string, string>> {
   const out = new Map<string, string>();

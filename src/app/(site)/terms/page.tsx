@@ -10,7 +10,7 @@ export default function Terms() {
       <h2>The charts</h2>
       <p>Charts are calculated automatically from third-party data and are provided as they are. They describe attention and popularity, not quality, and may contain mistakes.</p>
       <h2>Third-party data and images</h2>
-      <p>Film and TV data and posters come from TMDB; this product uses the TMDB API but is not endorsed or certified by TMDB. Book data and covers come from Open Library. Photos come from Wikimedia Commons under the licences credited on each page. Showing an image here does not give you a licence to reuse it.</p>
+      <p>Film and TV data comes from Wikidata and Wikimedia, and posters and popularity, when shown, from TMDB; this product uses the TMDB API but is not endorsed or certified by TMDB. Book data and covers come from Open Library. Photos come from Wikimedia Commons under the licences credited on each page. Showing an image here does not give you a licence to reuse it.</p>
       <h2>Fan backs and accounts</h2>
       <p>One account per person. Don’t use scripts, multiple email addresses or other tricks to cast backs; we may remove backs or accounts that do.</p>
       <h2>Acceptable use</h2>

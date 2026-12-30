@@ -30,8 +30,9 @@ export default function About() {
       </p>
       <h2>How the score works</h2>
       <p>
-        Films and TV blend TMDB popularity (60%) with how many people read the title’s English Wikipedia page (40%).
-        Books follow Open Library’s trending reads. Games, actors and musicians are ranked by Wikipedia readers.
+        Films, TV, games, actors and musicians are ranked by how many people read their English Wikipedia page.
+        When TMDB popularity is available for films and TV, it counts for 60% and readers for 40%.
+        Books follow Open Library’s trending reads.
         Nobody can pay to move up a chart.
       </p>
       <h2>Fan backs</h2>
@@ -41,8 +42,8 @@ export default function About() {
       </p>
       <h2 id="credits">Data and credits</h2>
       <p>
-        Film and TV data and posters: <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>. Book data and
-        covers: <a href="https://openlibrary.org/" rel="noopener">Open Library</a>. People and games:{" "}
+        Film and TV popularity and posters, when shown: <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>. Book data and
+        covers: <a href="https://openlibrary.org/" rel="noopener">Open Library</a>. Films, TV, people and games:{" "}
         <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a>, readership from Wikimedia’s public
         pageview data, and photos from Wikimedia Commons under free licences, credited on each page.
       </p>

@@ -98,3 +98,30 @@ test("movers: biggest climber, best debut and longest run, never the same entry 
   const m = pickMovers([r("films", "a", 2, 20, 5), r("music", "b", 1, 3, 12), r("films", "c", 4, null, 1), r("music", "d", 30, null, 1), r("films", "e", 9, 10, 3)]);
   assert.deepEqual(m.map((x) => [x.tag, x.row.key, x.stat]), [["Biggest climber", "a", "▲18"], ["Hottest debut", "c", "New at 4"], ["Longest run", "b", "12 weeks"], ["Also climbing", "e", "▲1"]]);
 });
+
+test("a vandalised book title is replaced by the one its editions agree on", async () => {
+  const { agreedTitle } = await import("../src/charts/openlibrary");
+  const eng = [{ key: "/languages/eng" }], spa = [{ key: "/languages/spa" }];
+  const editions = [
+    ...Array.from({ length: 4 }, () => ({ title: "The Psychology of Money", languages: eng })),
+    { title: "Psychology of Money", languages: eng }, { title: "The Psychology Of Money" },
+    ...Array.from({ length: 9 }, () => ({ title: "La psicología del dinero", languages: spa })),
+  ];
+  assert.equal(agreedTitle("No, original English-language work", editions), "The Psychology of Money");
+  // A title any edition backs up is left alone, even if another name is more common.
+  const potter = [{ title: "Harry Potter and the Philosopher's Stone" }, ...Array.from({ length: 5 }, () => ({ title: "Harry Potter and the Sorcerer's Stone" }))];
+  assert.equal(agreedTitle("Harry Potter and the Philosopher's Stone", potter), "Harry Potter and the Philosopher's Stone");
+  assert.equal(agreedTitle("Dune", [{ title: "Dune Messiah" }]), "Dune");
+  assert.equal(agreedTitle("Odd one", [{ title: "Something else" }]), "Odd one"); // too little evidence
+});
+
+test("films without TMDB come from Wikidata, and rank on readers", async () => {
+  const { fetchScreen } = await import("../src/people/sources");
+  const row = (id: string, name: string, by?: string) => ({ p: { value: `http://www.wikidata.org/entity/${id}` }, name: { value: name }, links: { value: "20" }, title: { value: `${name} (film)` }, first: { value: "2026-05-01T00:00:00Z" }, ...(by ? { by: { value: by } } : {}) });
+  const fake = (async (u: string | URL | Request) => String(u).includes("query.wikidata.org")
+    ? new Response(JSON.stringify({ results: { bindings: [row("Q1", "First Film", "A. Director"), row("Q1", "First Film"), row("Q2", "Second Film")] } }))
+    : new Response(JSON.stringify({ items: [{ articles: [{ article: "First_Film_(film)" }] }] }))) as typeof fetch;
+  const films = await fetchScreen("films", fake, new Date("2026-12-30T12:00:00Z"));
+  assert.deepEqual(films.map((f) => [f.qid, f.slug, f.subtitle]), [["Q1", "first-film-2026", "2026 · Directed by A. Director"], ["Q2", "second-film-2026", "2026"]]);
+  assert.deepEqual(scoreChart([{ key: "Q1", wiki: 10 }, { key: "Q2", wiki: 90 }]).map((r) => r.key), ["Q2", "Q1"]);
+});

@@ -3,8 +3,8 @@
 
 export type Kind = "films" | "tv" | "books" | "games" | "actors" | "music";
 export const KINDS: { key: Kind; label: string; size: number; noun: string; source: string }[] = [
-  { key: "films", label: "Films", size: 50, noun: "film", source: "what people are watching and reading about" },
-  { key: "tv", label: "TV", size: 50, noun: "show", source: "what people are watching and reading about" },
+  { key: "films", label: "Films", size: 50, noun: "film", source: "what people are looking up" },
+  { key: "tv", label: "TV", size: 50, noun: "show", source: "what people are looking up" },
   { key: "books", label: "Books", size: 50, noun: "book", source: "Open Library’s trending reads" },
   { key: "games", label: "Games", size: 50, noun: "game", source: "Wikipedia readers" },
   { key: "actors", label: "Actors", size: 100, noun: "actor", source: "Wikipedia readers" },
@@ -46,6 +46,8 @@ export function weekOf(day: string) {
   return addDays(day, -((dow + 6) % 7));
 }
 export const isWeek = (w: string) => /^\d{4}-\d{2}-\d{2}$/.test(w) && weekOf(w) === w;
+/** Changes once a day, so a shared card is never yesterday's. */
+export const cardVersion = (now = new Date()) => utcDay(now);
 export function weekLabel(week: string) {
   const end = addDays(week, 6);
   const f = (d: string, y = false) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });
@@ -74,7 +76,8 @@ export function percentiles(values: number[]): number[] {
 export type Signals = { key: string; tmdb?: number; wiki?: number; points?: number };
 /**
  * The Index score for one chart. Films and TV blend TMDB popularity (60%) with Wikipedia
- * readers (40%); a title without a Wikipedia page counts on TMDB alone. Books use Open
+ * readers (40%); a title without a Wikipedia page counts on TMDB alone, and with no TMDB
+ * data at all the chart runs on Wikipedia readers. Books use Open
  * Library trending points; games and people use Wikipedia readers.
  */
 export function scoreChart(rows: Signals[]): { key: string; score: number }[] {

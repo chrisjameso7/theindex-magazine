@@ -29,3 +29,35 @@ export async function trendingBooks(f: Fetch = fetch, limit = 100): Promise<Book
   });
   return out;
 }
+
+// ---------- Title check ----------
+// Anyone can edit an Open Library record, and now and then a work's title is overwritten with
+// something that isn't one. The book's own editions are the evidence for what it is really called.
+type Edition = { title?: string; languages?: { key: string }[] };
+const loose = (t: string) => slugify(t).replace(/^(the|a|an)-/, "");
+
+/** The work's title if any English edition agrees with it, else the title most editions share, else unchanged. */
+export function agreedTitle(workTitle: string, editions: Edition[]): string {
+  const mine = loose(workTitle);
+  const groups = new Map<string, Map<string, number>>();
+  for (const e of editions) {
+    const t = e.title?.trim();
+    if (!t || (e.languages?.length && !e.languages.some((l) => l.key === "/languages/eng"))) continue;
+    const key = loose(t);
+    if (!key) continue;
+    if (mine && (key.includes(mine) || mine.includes(key))) return workTitle;
+    const spellings = groups.get(key) ?? new Map<string, number>();
+    spellings.set(t, (spellings.get(t) ?? 0) + 1);
+    groups.set(key, spellings);
+  }
+  const size = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+  const best = [...groups.values()].sort((a, b) => size(b) - size(a))[0];
+  if (!best || size(best) < 3) return workTitle;
+  return [...best].sort((a, b) => b[1] - a[1])[0][0].slice(0, 200);
+}
+
+export async function checkedTitle(olKey: string, workTitle: string, f: Fetch = fetch): Promise<string> {
+  const res = await f(`https://openlibrary.org/works/${olKey}/editions.json?limit=50`, { headers: { "User-Agent": UA, Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Open Library editions ${res.status}`);
+  return agreedTitle(workTitle, ((await res.json()) as { entries?: Edition[] }).entries ?? []);
+}

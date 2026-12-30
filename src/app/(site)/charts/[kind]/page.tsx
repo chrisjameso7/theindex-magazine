@@ -1,19 +1,25 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ShareCard from "@/components/ShareCard";
 import ChartBoard from "@/components/ChartBoard";
 import Feature, { featureOf } from "@/components/Feature";
-import { isKind, isWeek, kindInfo, KINDS, PEOPLE_KINDS, weekLabel } from "@/people/core";
+import { cardVersion, isKind, isWeek, kindInfo, KINDS, PEOPLE_KINDS, weekLabel } from "@/people/core";
 import { chartWeeks, currentVoter, latestWeek, myVotes, weekChart } from "@/people/data";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ kind: string }> }) {
-  const { kind } = await params;
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ week?: string }> }) {
+  const [{ kind }, { week }] = await Promise.all([params, searchParams]);
   if (!isKind(kind)) return { title: "Not found" };
   const k = kindInfo(kind);
+  const title = `The ${k.label} chart: this week’s top ${k.size}`;
+  const description = `The ${k.size} biggest ${k.noun}s this week, ranked from ${k.source}. Last week, peak and weeks on chart, updated daily.`;
+  const card = `/share/${kind}/wide?${week && isWeek(week) ? `week=${week}&` : ""}v=${cardVersion()}`;
   return {
-    title: `The ${k.label} chart: this week’s top ${k.size}`,
-    description: `The ${k.size} biggest ${k.noun}s this week, ranked from ${k.source}. Last week, peak and weeks on chart, updated daily.`,
+    title,
+    description,
+    openGraph: { title, description, images: [{ url: card, width: 1200, height: 630, alt: `This week’s top 5 in ${k.label}` }] },
+    twitter: { card: "summary_large_image" as const, images: [card] },
     alternates: { canonical: `/charts/${kind}` },
   };
 }
@@ -51,6 +57,11 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
             {older ? <Link href={`/charts/${kind}?week=${older}`}>← Week before</Link> : <span />}
             {newer ? <Link href={newer === latest ? `/charts/${kind}` : `/charts/${kind}?week=${newer}`}>Week after →</Link> : null}
           </p>
+        )}
+        {week && top && (
+          <ShareCard key={week} card={kind} name={`the ${k.label} chart`} path={current ? `/charts/${kind}` : `/charts/${kind}?week=${week}`}
+            query={`?week=${week}&v=${cardVersion()}`} label="Share this chart"
+            text={current ? `${top.name} is No. 1 on this week’s ${k.label} chart.` : `${top.name} was No. 1 on the ${k.label} chart, ${weekLabel(week)}.`} />
         )}
       </header>
         </div>

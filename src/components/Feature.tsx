@@ -24,7 +24,7 @@ export default function Feature({ item, kind, heading = "h2" }: { item: FeatureI
     <section data-kind={kind} className={`ft${wide ? "" : " is-narrow"}`} aria-label={`${item.label}: ${item.name}`}>
       <div className={`ft-pic${item.person ? " is-person" : ""}`}>
         <Link href={item.href} tabIndex={-1} aria-hidden>
-          {wide ? <img src={item.backdrop!} alt="" referrerPolicy="no-referrer" /> : item.image ? <img src={item.image} alt="" referrerPolicy="no-referrer" /> : null}
+          {wide ? <img src={item.backdrop!} alt="" referrerPolicy="no-referrer" /> : item.image ? <img src={item.image} alt="" referrerPolicy="no-referrer" /> : <span className="ft-title">{item.name}</span>}
         </Link>
         {item.trailer && wide && <span className="ft-play"><TrailerButton videoKey={item.trailer} title={item.name} variant="icon" /></span>}
       </div>
