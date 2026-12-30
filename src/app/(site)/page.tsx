@@ -11,6 +11,7 @@ import { hub, latestWeek } from "@/people/data";
 import { brand } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
+const sharing = false as boolean; // back on once the daily job draws the cards
 export function generateMetadata() {
   const card = `/share/number-ones/wide?v=${cardVersion()}`;
   return {
@@ -42,7 +43,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       <header className="home-head">
         <h1>This week’s charts <span className="beta-badge">Beta</span></h1>
         <p>{week ? `${weekLabel(week)}. ` : ""}Films, TV, books, games, actors and music, updated every morning.</p>
-        {lead && <ShareCard card="number-ones" name="the number ones" path="/" query={`?v=${cardVersion()}`} label="Share the number ones" text="This week’s number ones on The Index." />}
+        {sharing && lead && <ShareCard card="number-ones" name="the number ones" path="/" query={`?v=${cardVersion()}`} label="Share the number ones" text="This week’s number ones on The Index." />}
       </header>
 
       {lead && <Feature kind={lead.kind} item={featureOf(lead.kind, lead.rows[0], `No. 1 in ${kindInfo(lead.kind).label}`)} />}

@@ -7,6 +7,7 @@ import { cardVersion, isKind, isWeek, kindInfo, KINDS, PEOPLE_KINDS, weekLabel }
 import { chartWeeks, currentVoter, latestWeek, myVotes, weekChart } from "@/people/data";
 
 export const dynamic = "force-dynamic";
+const sharing = false as boolean; // back on once the daily job draws the cards
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ week?: string }> }) {
   const [{ kind }, { week }] = await Promise.all([params, searchParams]);
@@ -58,7 +59,7 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
             {newer ? <Link href={newer === latest ? `/charts/${kind}` : `/charts/${kind}?week=${newer}`}>Week after →</Link> : null}
           </p>
         )}
-        {week && top && (
+        {sharing && week && top && (
           <ShareCard key={week} card={kind} name={`the ${k.label} chart`} path={current ? `/charts/${kind}` : `/charts/${kind}?week=${week}`}
             query={`?week=${week}&v=${cardVersion()}`} label="Share this chart"
             text={current ? `${top.name} is No. 1 on this week’s ${k.label} chart.` : `${top.name} was No. 1 on the ${k.label} chart, ${weekLabel(week)}.`} />
