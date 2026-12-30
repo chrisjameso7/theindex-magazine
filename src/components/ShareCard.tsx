@@ -23,7 +23,7 @@ export default function ShareCard({ card, name, text, path, query, label = "Shar
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => {
         if (!live) return;
-        const file = new File([b], `the-index-${card}-${shape}.png`, { type: "image/png" });
+        const file = new File([b], `the-index-${card}-${shape}.jpg`, { type: "image/jpeg" });
         setFiles((f) => ({ ...f, [shape]: { file, url: URL.createObjectURL(b) } }));
       })
       .catch(() => { if (live) setFailed(true); });

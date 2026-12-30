@@ -86,6 +86,22 @@ export async function item(kind: Kind, slug: string) {
   } catch { return null; }
 }
 
+// ---------- Share cards (drawn by scripts/draw-cards.mts) ----------
+/** When a card was drawn, as a version for its address, or null when there isn't one. */
+export async function cardVersion(card: string, week: string | null): Promise<string | null> {
+  if (!week) return null;
+  try { return (await q<{ v: string }>(sql`SELECT floor(extract(epoch FROM updated_at))::bigint::text AS v FROM lumiere_index.idx_cards WHERE week = ${week}::date AND card = ${card} AND size = 'wide'`))[0]?.v ?? null; }
+  catch { return null; }
+}
+export async function shareCard(card: string, size: string, week: string | null): Promise<Uint8Array | null> {
+  try {
+    const r = await q<{ image: Uint8Array }>(week
+      ? sql`SELECT image FROM lumiere_index.idx_cards WHERE card = ${card} AND size = ${size} AND week = ${week}::date`
+      : sql`SELECT image FROM lumiere_index.idx_cards WHERE card = ${card} AND size = ${size} ORDER BY week DESC LIMIT 1`);
+    return r[0]?.image ?? null;
+  } catch { return null; }
+}
+
 // ---------- Voters ----------
 export async function currentVoter(): Promise<{ id: string; email: string } | null> {
   try {

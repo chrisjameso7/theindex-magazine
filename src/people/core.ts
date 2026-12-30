@@ -46,8 +46,6 @@ export function weekOf(day: string) {
   return addDays(day, -((dow + 6) % 7));
 }
 export const isWeek = (w: string) => /^\d{4}-\d{2}-\d{2}$/.test(w) && weekOf(w) === w;
-/** Changes once a day, so a shared card is never yesterday's. */
-export const cardVersion = (now = new Date()) => utcDay(now);
 export function weekLabel(week: string) {
   const end = addDays(week, 6);
   const f = (d: string, y = false) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });

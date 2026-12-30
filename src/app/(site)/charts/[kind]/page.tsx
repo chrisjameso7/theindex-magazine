@@ -3,11 +3,10 @@ import { notFound } from "next/navigation";
 import ShareCard from "@/components/ShareCard";
 import ChartBoard from "@/components/ChartBoard";
 import Feature, { featureOf } from "@/components/Feature";
-import { cardVersion, isKind, isWeek, kindInfo, KINDS, PEOPLE_KINDS, weekLabel } from "@/people/core";
-import { chartWeeks, currentVoter, latestWeek, myVotes, weekChart } from "@/people/data";
+import { isKind, isWeek, kindInfo, KINDS, PEOPLE_KINDS, weekLabel } from "@/people/core";
+import { cardVersion, chartWeeks, currentVoter, latestWeek, myVotes, weekChart } from "@/people/data";
 
 export const dynamic = "force-dynamic";
-const sharing = false as boolean; // back on once the daily job draws the cards
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ kind: string }>; searchParams: Promise<{ week?: string }> }) {
   const [{ kind }, { week }] = await Promise.all([params, searchParams]);
@@ -15,7 +14,9 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const k = kindInfo(kind);
   const title = `The ${k.label} chart: this week’s top ${k.size}`;
   const description = `The ${k.size} biggest ${k.noun}s this week, ranked from ${k.source}. Last week, peak and weeks on chart, updated daily.`;
-  const card = `/share/${kind}/wide?${week && isWeek(week) ? `week=${week}&` : ""}v=${cardVersion()}`;
+  const shown = week && isWeek(week) ? week : await latestWeek(kind);
+  const v = await cardVersion(kind, shown);
+  const card = v ? `/share/${kind}/wide?week=${shown}&v=${v}` : "/brand/og.png";
   return {
     title,
     description,
@@ -39,6 +40,7 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
   const older = i >= 0 ? weeks[i + 1] : undefined;
   const newer = i > 0 ? weeks[i - 1] : undefined;
   const top = rows[0];
+  const cardV = await cardVersion(kind, week);
   const people = PEOPLE_KINDS.includes(kind);
 
   return (
@@ -59,9 +61,9 @@ export default async function ChartPage({ params, searchParams }: { params: Prom
             {newer ? <Link href={newer === latest ? `/charts/${kind}` : `/charts/${kind}?week=${newer}`}>Week after →</Link> : null}
           </p>
         )}
-        {sharing && week && top && (
+        {week && cardV && top && (
           <ShareCard key={week} card={kind} name={`the ${k.label} chart`} path={current ? `/charts/${kind}` : `/charts/${kind}?week=${week}`}
-            query={`?week=${week}&v=${cardVersion()}`} label="Share this chart"
+            query={`?week=${week}&v=${cardV}`} label="Share this chart"
             text={current ? `${top.name} is No. 1 on this week’s ${k.label} chart.` : `${top.name} was No. 1 on the ${k.label} chart, ${weekLabel(week)}.`} />
         )}
       </header>

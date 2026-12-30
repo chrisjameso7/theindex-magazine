@@ -6,14 +6,15 @@ import Movers from "@/components/Movers";
 import ShareCard from "@/components/ShareCard";
 import Rail from "@/components/Rail";
 import Ticker from "@/components/Ticker";
-import { cardVersion, kindInfo, pickMovers, PEOPLE_KINDS, weekLabel } from "@/people/core";
-import { hub, latestWeek } from "@/people/data";
+import { kindInfo, pickMovers, PEOPLE_KINDS, weekLabel } from "@/people/core";
+import { cardVersion, hub, latestWeek } from "@/people/data";
 import { brand } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
-const sharing = false as boolean; // back on once the daily job draws the cards
-export function generateMetadata() {
-  const card = `/share/number-ones/wide?v=${cardVersion()}`;
+export async function generateMetadata() {
+  const week = await latestWeek();
+  const v = await cardVersion("number-ones", week);
+  const card = v ? `/share/number-ones/wide?week=${week}&v=${v}` : "/brand/og.png";
   return {
     alternates: { canonical: "/" },
     openGraph: { title: brand.fullName, description: brand.description, images: [{ url: card, width: 1200, height: 630, alt: "This week’s number ones" }] },
@@ -24,6 +25,7 @@ export function generateMetadata() {
 export default async function Home({ searchParams }: { searchParams: Promise<{ signedin?: string }> }) {
   const { signedin } = await searchParams;
   const [full, week] = await Promise.all([hub(100), latestWeek()]);
+  const cardV = await cardVersion("number-ones", week);
   const all = full.flatMap((c) => c.rows.map((r) => ({ ...r, kind: c.kind, size: kindInfo(c.kind).size })));
   const movers = pickMovers(all);
   const ticker = all
@@ -43,7 +45,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       <header className="home-head">
         <h1>This week’s charts <span className="beta-badge">Beta</span></h1>
         <p>{week ? `${weekLabel(week)}. ` : ""}Films, TV, books, games, actors and music, updated every morning.</p>
-        {sharing && lead && <ShareCard card="number-ones" name="the number ones" path="/" query={`?v=${cardVersion()}`} label="Share the number ones" text="This week’s number ones on The Index." />}
+        {cardV && <ShareCard card="number-ones" name="the number ones" path="/" query={`?week=${week}&v=${cardV}`} label="Share the number ones" text="This week’s number ones on The Index." />}
       </header>
 
       {lead && <Feature kind={lead.kind} item={featureOf(lead.kind, lead.rows[0], `No. 1 in ${kindInfo(lead.kind).label}`)} />}
