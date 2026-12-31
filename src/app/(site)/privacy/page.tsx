@@ -4,7 +4,7 @@ export const metadata = { title: "Privacy", alternates: { canonical: "/privacy" 
 export default function Privacy() {
   return (
     <InfoPage title="Privacy." eyebrow="The Index">
-      <p>Updated 22 December 2026</p>
+      <p>Updated 31 December 2026</p>
       <p>{brand.fullName} is run by {brand.operator}. This page explains what information the site handles.</p>
       <h2>Website requests</h2>
       <p>Hosting and infrastructure providers process technical request data needed to serve pages, such as IP addresses, browser information, requested URLs and timestamps, for delivery, security and diagnostics.</p>
@@ -15,7 +15,7 @@ export default function Privacy() {
       <h2>The Grid</h2>
       <p>Your Grid progress and streak are kept in your own browser’s storage. We record anonymous plays and guesses (with a random ID stored in your browser, not linked to your email) to show answer percentages.</p>
       <h2>Cookies, analytics and advertising</h2>
-      <p>We use only essential cookies (for signing in). The site does not currently run advertising or marketing pixels. If that changes, this page and any required choices will be updated first.</p>
+      <p>We use an essential cookie for signing in. The site also loads Google AdSense. Google and its partners may use cookies or similar technologies to show and measure ads, including ads based on your visits to this and other sites. You can turn off personalised ads in <a href="https://adssettings.google.com/" rel="noopener">Google’s ad settings</a>, and read <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses this information</a>.</p>
       <h2>Service providers</h2>
       <p>Cloudflare (hosting), Supabase (database) and Resend (email). Chart data comes from TMDB, Open Library and Wikimedia; posters and photos load from their servers.</p>
       <h2>Requests</h2>

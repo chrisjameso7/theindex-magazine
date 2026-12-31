@@ -16,8 +16,6 @@ export const metadata: Metadata = {
     apple: "/brand/apple-touch-icon.png",
   },
   description: brand.description,
-  // Proves to AdSense that we own the site. It loads no ads, scripts or cookies.
-  other: { "google-adsense-account": "ca-pub-1048772235239044" },
   robots:
     process.env.LUMIERE_LAUNCH_READY === "true"
       ? { index: true, follow: true }
@@ -48,6 +46,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
+      <head>
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1048772235239044" crossOrigin="anonymous" />
+      </head>
       <body>
         <script
           type="application/ld+json"
